@@ -55,6 +55,7 @@ jobs:
           install -m 0755 /tmp/vnt-cli /opt/rt-n56u/trunk/user/vntcli/bin/vnt-cli
           install -m 0755 /tmp/vnts /opt/rt-n56u/trunk/user/vnts/bin/vnts
           echo "VNT1 客户端/服务端已放入 bin/"
+          ls -l /opt/rt-n56u/trunk/user/vntcli/bin /opt/rt-n56u/trunk/user/vnts/bin
         else
           echo "/opt/rt-n56u/trunk/user/vntcli 不存在：跳过 VNT1 预置（仍可在线下载）"
         fi
@@ -305,7 +306,9 @@ jobs:
         echo "CONFIG_FIRMWARE_INCLUDE_VLMCSD=n" >> .config
         echo "CONFIG_FIRMWARE_INCLUDE_DNSFORWARDER=n" >> .config
 
+        ls -l /opt/rt-n56u/trunk/user/vntcli/bin /opt/rt-n56u/trunk/user/vnts/bin || true
         sudo ./clear_tree
+        ls -l /opt/rt-n56u/trunk/user/vntcli/bin /opt/rt-n56u/trunk/user/vnts/bin || true
         sudo ./build_firmware_modify $TNAME 0
         sudo mv -f images/*.trx /opt/images/
         cp -f .config /opt/images/${TNAME}.config
