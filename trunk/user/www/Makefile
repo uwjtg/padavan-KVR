@@ -266,6 +266,9 @@ endif
 ifneq ($(CONFIG_FIRMWARE_INCLUDE_VNTCLI),y)
 	rm -f $(INSTALLDIR)/www/Advanced_vnt.asp
 endif
+ifneq ($(CONFIG_FIRMWARE_INCLUDE_VNT2CLI),y)
+	rm -f $(INSTALLDIR)/www/Advanced_vnt2.asp
+endif
 ifneq ($(CONFIG_FIRMWARE_INCLUDE_NATPIERCE),y)
 	rm -f $(INSTALLDIR)/www/Advanced_natpierce.asp
 endif

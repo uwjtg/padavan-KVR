@@ -2760,6 +2760,11 @@ ej_firmware_caps_hook(int eid, webs_t wp, int argc, char **argv)
 #else
 	int found_app_vntcli = 0;
 #endif
+#if defined(APP_VNT2CLI)
+	int found_app_vnt2cli = 1;
+#else
+	int found_app_vnt2cli = 0;
+#endif
 #if defined(APP_NVPPROXY)
 	int found_app_nvpproxy = 1;
 #else
@@ -3059,7 +3064,8 @@ ej_firmware_caps_hook(int eid, webs_t wp, int argc, char **argv)
 		"function found_app_uuplugin() { return %d;}\n"
 		"function found_app_lucky() { return %d;}\n"
 		"function found_app_wxsend() { return %d;}\n"
-		"function found_app_mentohust() { return %d;}\n",
+		"function found_app_mentohust() { return %d;}\n"
+		"function found_app_vnt2cli() { return %d;}\n",
 		found_utl_hdparm,
 		found_app_ovpn,
 		found_app_dlna,
@@ -3109,7 +3115,8 @@ ej_firmware_caps_hook(int eid, webs_t wp, int argc, char **argv)
 		found_app_uuplugin,
 		found_app_lucky,
 		found_app_wxsend,
-		found_app_mentohust
+		found_app_mentohust,
+		found_app_vnt2cli
 	);
 
 	websWrite(wp,
@@ -4193,6 +4200,35 @@ apply_cgi(const char *url, webs_t wp)
 	{
 #if defined(APP_VNTCLI)
 		unlink("/tmp/vnt-cli.log");
+#endif
+		websRedirect(wp, current_url);
+		return 0;
+	}
+	else if (!strcmp(value, " Restartvnt2 "))
+	{
+#if defined(APP_VNT2CLI)
+		system("/usr/bin/vnt2.sh restart &");
+#endif
+		return 0;
+	}
+	else if (!strcmp(value, " Updatevnt2 "))
+	{
+#if defined(APP_VNT2CLI)
+		system("/usr/bin/vnt2.sh update &");
+#endif
+		return 0;
+	}
+	else if (!strcmp(value, " CMDvnt2info "))
+	{
+#if defined(APP_VNT2CLI)
+		system("/usr/bin/vnt2.sh info &");
+#endif
+		return 0;
+	}
+	else if (!strcmp(value, " Clearvnt2Cmd "))
+	{
+#if defined(APP_VNT2CLI)
+		unlink("/tmp/vnt2_cmd.log");
 #endif
 		websRedirect(wp, current_url);
 		return 0;

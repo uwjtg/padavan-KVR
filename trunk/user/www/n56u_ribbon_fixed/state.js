@@ -484,6 +484,9 @@ if (found_app_virtualhere()){
 if (found_app_v2raya()){
 	tabtitle[34] = new Array("", "V2RayA");
 }
+if (found_app_vnt2cli()){
+	tabtitle[35] = new Array("", "VNT2客户端");
+}
 
 //Level 3 Tab title
 
@@ -612,6 +615,10 @@ if (found_app_v2raya()){
 	v2raya_array = new Array("","Advanced_v2raya.asp");
 	tablink[34] = (v2raya_array);
 }
+if (found_app_vnt2cli()){
+	vnt2cli_array = new Array("","Advanced_vnt2.asp");
+	tablink[35] = (vnt2cli_array);
+}
 
 //Level 2 Menu
 menuL2_title = new Array(23)
@@ -725,6 +732,9 @@ if (found_app_virtualhere()){
 if (found_app_v2raya()){
 	menuL2_title.push("V2RayA");
 } else menuL2_title.push("");
+if (found_app_vnt2cli()){
+	menuL2_title.push("VNT2客户端");
+} else menuL2_title.push("");
 
 menuL2_link  = new Array("", tablink[0][1], tablink[1][1], tablink[2][1], tablink[3][1], tablink[4][1], tablink[5][1], tablink[6][1], tablink[7][1], support_2g_radio() ? tablink[8][1] : "Main_EStatus_Content.asp", tablink[9][1]);
 if (found_app_scutclient()){
@@ -814,6 +824,9 @@ if (found_app_virtualhere()){
 } else menuL2_link.push("");
 if (found_app_v2raya()){
 	menuL2_link.push(v2raya_array[1]);
+} else menuL2_link.push("");
+if (found_app_vnt2cli()){
+	menuL2_link.push(vnt2cli_array[1]);
 } else menuL2_link.push("");
 
 //Level 1 Menu in Gateway, Router mode

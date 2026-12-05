@@ -615,6 +615,12 @@ void restart_vntcli(void){
 }
 #endif
 
+#if defined(APP_VNT2CLI)
+void stop_vnt2cli(void){
+	eval("/usr/bin/vnt2.sh","stop");
+}
+#endif
+
 /*#if defined(APP_NPC)
 void stop_npc(void){
 	eval("/usr/bin/npc.sh","stop");
@@ -1192,6 +1198,9 @@ stop_services(int stopall)
 #endif
 #if defined(APP_VNTCLI)
 	stop_vntcli();
+#endif
+#if defined(APP_VNT2CLI)
+	stop_vnt2cli();
 #endif
 #if defined(APP_ALIDDNS)
 	stop_aliddns();

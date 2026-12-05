@@ -612,6 +612,9 @@ void stop_vntcli(void);
 void start_vntcli(void);
 void restart_vntcli(void);
 #endif
+#if defined(APP_VNT2CLI)
+void stop_vnt2cli(void);
+#endif
 /*#if defined(APP_NPC)
 void stop_npc(void);
 void start_npc(void);

@@ -1046,6 +1046,16 @@
 	};
 #endif
 
+#if defined(APP_VNT2CLI)
+	struct variable variables_VNT2CLI[] = {
+			{"vnt2_enable", "", NULL, FALSE},
+			{"vnt2_ver", "", NULL, FALSE},
+			{"vnt2_bin", "", NULL, FALSE},
+			{"scripts.vnt2.toml", "File", NULL, FALSE},
+			{0,0,0,0}
+	};
+#endif
+
 /*#if defined(APP_NPC)
 	struct variable variables_NpcConf[] = {
 			{"npc_enable", "", NULL, EVM_RESTART_NPC},
@@ -1783,6 +1793,9 @@
 #endif
 #if defined(APP_VNTCLI)
 		{"VNTCLI",		variables_VNTCLI},
+#endif
+#if defined(APP_VNT2CLI)
+		{"VNT2CLI",		variables_VNT2CLI},
 #endif
 #if defined(APP_TAILSCALE)
 		{"TAILSCALE",		variables_TAILSCALE},
