@@ -58,19 +58,7 @@ jobs:
         else
           echo "/opt/rt-n56u/trunk/user/vntcli 不存在：跳过 VNT1 预置（仍可在线下载）"
         fi
-        if [ -d /opt/rt-n56u/trunk/user/vnt2cli ]; then
-          cd /opt/rt-n56u/trunk/user/vnt2cli
-          mkdir -p bin
-          TAG=$(curl -sIL -o /dev/null -w '%{url_effective}' https://github.com/vnt-dev/vnt/releases/latest | sed 's|.*/tag/||')
-          [ -z "$TAG" ] && TAG=v2.0.13
-          echo "VNT2 ${TAG}"
-          curl -fL -o /tmp/vnt2.zip "https://github.com/vnt-dev/vnt/releases/download/${TAG}/vnt2-mipsel-unknown-linux-musl-${TAG}.zip"
-          unzip -o /tmp/vnt2.zip vnt2_cli vnt2_ctrl -d bin
-          chmod +x bin/vnt2_cli bin/vnt2_ctrl
-          echo "${TAG}" > bin/VERSION
-        else
-          echo "/opt/rt-n56u/trunk/user/vnt2cli 不存在：跳过 VNT2 预置（插件仍可在路由器上在线下载）"
-        fi
+        # VNT2 不内置（vnt2_cli/vnt2_ctrl 约 6.2MB）：插件本身编进固件，二进制首次使用时在线下载
     - name: Build Firmware
       env:
         TNAME: MI-R3G
