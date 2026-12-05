@@ -120,6 +120,15 @@ vnt2_keep() {
 
 vnt2_restart_delay() {
 	sleep 10
+	[ "$(nvram get vnt2_enable)" = "1" ] || exit 0
+	renum="$(nvram get vnt2_renum)"
+	case "$renum" in ''|*[!0-9]*) renum=0 ;; esac
+	renum=`expr $renum + 1`
+	nvram set vnt2_renum="$renum"
+	if [ "$renum" -gt 3 ] ; then
+		logg "连续启动失败 ${renum} 次，停止自动重试，请检查配置"
+		exit 0
+	fi
 	"$scriptfilepath" restart &
 }
 
@@ -140,12 +149,23 @@ start_vnt2() {
 	fi
 	killall vnt2_cli 2>/dev/null
 	sleep 1
-	logg "启动 ${cli} --conf ${VNT2_CONF}"
-	echo "${cli} --conf ${VNT2_CONF}" > /tmp/vnt2.cmd
-	( cd /tmp && "$cli" --conf "$VNT2_CONF" >>"$VNT2_LOG" 2>&1 & )
+	# AP 模式（sw_mode=3）或网卡已不存在时，outbound_interface 会绑定失败，生成剔除该行的临时配置
+	conf="$VNT2_CONF"
+	outif="$(conf_get outbound_interface)"
+	if [ -n "$outif" ] ; then
+		if [ "$(nvram get sw_mode)" = "3" ] || [ ! -d "/sys/class/net/${outif}" ] ; then
+			conf=/tmp/vnt2-effective.toml
+			sed 's|^[[:space:]]*outbound_interface[[:space:]]*=.*|# &  # AP/网卡无效，已忽略|' "$VNT2_CONF" > "$conf"
+			logg "AP 模式或网卡 ${outif} 不可用，已忽略 outbound_interface"
+		fi
+	fi
+	logg "启动 ${cli} --conf ${conf}"
+	echo "${cli} --conf ${conf}" > /tmp/vnt2.cmd
+	( cd /tmp && "$cli" --conf "$conf" >>"$VNT2_LOG" 2>&1 & )
 	sleep 4
 	if [ -n "$(pidof vnt2_cli)" ]; then
 		nvram set vnt2_ver="$(cli_version "$cli")"
+		nvram set vnt2_renum=0
 		date +%s > "$VNT2_TIME"
 		mem="$(sed -n 's/^VmRSS:[[:space:]]*//p' /proc/$(pidof vnt2_cli | awk '{print $NF}')/status 2>/dev/null)"
 		logg "运行成功，版本 $(nvram get vnt2_ver)，内存 ${mem:-未知}"
@@ -179,7 +199,8 @@ stop_vnt2() {
 update_vnt2() {
 	tag_now
 	[ -z "$tag" ] && { logg "无法获取最新版本"; exit 1; }
-	cur="$(nvram get vnt2_ver)"
+	cur="$(cli_version "$(find_cli)")"
+	[ -z "$cur" ] && cur="$(nvram get vnt2_ver)"
 	new="$tag"; new="${new#v}"
 	if [ "$cur" = "$new" ]; then
 		logg "当前已是最新版本 ${tag}"
@@ -207,7 +228,15 @@ vnt2_info() {
 	ctrl="$(find_ctrl)"
 	if [ -n "$ctrl" ]; then
 		echo "--- vnt2_ctrl info ---" >> "$VNT2_CMD"
-		( cd /tmp && "$ctrl" info ) >> "$VNT2_CMD" 2>&1
+		ctrl_port="$(conf_get ctrl_port)"
+		case "$ctrl_port" in ''|*[!0-9]*) ctrl_port="" ;; esac
+		{
+			if [ -n "$ctrl_port" ] ; then
+				cd /tmp && "$ctrl" -p "$ctrl_port" info
+			else
+				cd /tmp && "$ctrl" info
+			fi
+		} >> "$VNT2_CMD" 2>&1
 	else
 		echo "未找到 vnt2_ctrl，无法获取组网详情" >> "$VNT2_CMD"
 	fi
