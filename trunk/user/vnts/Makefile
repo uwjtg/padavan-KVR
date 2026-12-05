@@ -10,5 +10,5 @@ clean:
 
 romfs:
 	$(ROMFSINST) $(THISDIR)/vnts.sh /usr/bin/vnts.sh
-	@if [ -f $(THISDIR)/bin/vnts ]; then $(ROMFSINST) -p +x $(THISDIR)/bin/vnts /usr/bin/vnts; fi
+	$(ROMFSINST) -p +x $(THISDIR)/bin/vnts /usr/bin/vnts
 

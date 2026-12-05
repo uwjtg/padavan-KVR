@@ -44,22 +44,6 @@ jobs:
         sed -i 's/size_etc="6M"/size_etc="10M"/g' /opt/rt-n56u/trunk/user/scripts/dev_init.sh
         sed -i 's/size_tmp="24M"/size_tmp="30M"/g' /opt/rt-n56u/trunk/user/scripts/dev_init.sh
         sed -i 's/mtd_part_size=65536/mtd_part_size=10485760/g' /opt/rt-n56u/trunk/user/scripts/mtd_storage.sh
-    - name: Fetch VNT/VNT2 binaries
-      run: |
-        # 二进制不在源码树里，编译前放进插件目录打包进固件（均为 mipsel/musl 静态文件）
-        # 注意：Build 用的是 Clone 步骤的 /opt/rt-n56u，不是当前 workspace
-        if [ -d /opt/rt-n56u/trunk/user/vntcli ]; then
-          mkdir -p /opt/rt-n56u/trunk/user/vntcli/bin /opt/rt-n56u/trunk/user/vnts/bin
-          curl -fL -o /tmp/vnt-cli "https://github.com/lmq8267/vnt-cli/releases/latest/download/vnt-cli_mipsel-unknown-linux-musl"
-          curl -fL -o /tmp/vnts "https://github.com/lmq8267/vnts/releases/latest/download/vnts_mipsel-unknown-linux-musl"
-          install -m 0755 /tmp/vnt-cli /opt/rt-n56u/trunk/user/vntcli/bin/vnt-cli
-          install -m 0755 /tmp/vnts /opt/rt-n56u/trunk/user/vnts/bin/vnts
-          echo "VNT1 客户端/服务端已放入 bin/"
-          ls -l /opt/rt-n56u/trunk/user/vntcli/bin /opt/rt-n56u/trunk/user/vnts/bin
-        else
-          echo "/opt/rt-n56u/trunk/user/vntcli 不存在：跳过 VNT1 预置（仍可在线下载）"
-        fi
-        # VNT2 不内置（vnt2_cli/vnt2_ctrl 约 6.2MB）：插件本身编进固件，二进制首次使用时在线下载
     - name: Build Firmware
       env:
         TNAME: MI-R3G
@@ -306,9 +290,15 @@ jobs:
         echo "CONFIG_FIRMWARE_INCLUDE_VLMCSD=n" >> .config
         echo "CONFIG_FIRMWARE_INCLUDE_DNSFORWARDER=n" >> .config
 
-        ls -l /opt/rt-n56u/trunk/user/vntcli/bin /opt/rt-n56u/trunk/user/vnts/bin || true
         sudo ./clear_tree
-        ls -l /opt/rt-n56u/trunk/user/vntcli/bin /opt/rt-n56u/trunk/user/vnts/bin || true
+        # VNT1 二进制不随源码仓库走：紧接 clear_tree 之后下载安装，确保 romfs 阶段一定存在
+        # （放在 Build 步骤里，避免任何清理动作把它删掉）
+        sudo mkdir -p user/vntcli/bin user/vnts/bin
+        sudo curl -fL -o /tmp/vnt-cli "https://github.com/lmq8267/vnt-cli/releases/latest/download/vnt-cli_mipsel-unknown-linux-musl"
+        sudo curl -fL -o /tmp/vnts "https://github.com/lmq8267/vnts/releases/latest/download/vnts_mipsel-unknown-linux-musl"
+        sudo install -m 0755 /tmp/vnt-cli user/vntcli/bin/vnt-cli
+        sudo install -m 0755 /tmp/vnts user/vnts/bin/vnts
+        ls -l user/vntcli/bin user/vnts/bin
         sudo ./build_firmware_modify $TNAME 0
         sudo mv -f images/*.trx /opt/images/
         cp -f .config /opt/images/${TNAME}.config
