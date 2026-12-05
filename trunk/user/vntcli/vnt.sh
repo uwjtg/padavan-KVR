@@ -213,7 +213,12 @@ start_vntcli() {
 			nvram set vntcli_bin=$VNTCLI
 		fi
     	fi
-	get_tag
+	if [ -x "$VNTCLI" ] ; then
+		vntcli_ver=$($VNTCLI -h 2>/dev/null | grep 'version:' | awk -F 'version:' '{print $2}' | tr -d ' ' | tr -d '\n')
+		[ -n "$vntcli_ver" ] && nvram set vntcli_ver="v${vntcli_ver}"
+	else
+		get_tag
+	fi
  	if [ -f "$VNTCLI" ] ; then
 		[ ! -x "$VNTCLI" ] && chmod +x $VNTCLI
   		[[ "$($VNTCLI -h 2>&1 | wc -l)" -lt 2 ]] && logger -t "【VNT客户端】" "程序${VNTCLI}不完整！" && rm -rf $VNTCLI

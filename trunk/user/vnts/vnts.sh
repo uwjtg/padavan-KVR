@@ -167,7 +167,12 @@ start_vnts() {
 			nvram set vnts_bin=$VNTS
 		fi
     	fi
-	get_tag
+	if [ -x "$VNTS" ] ; then
+		vnts_ver=$($VNTS --version 2>/dev/null | awk -F 'version:' '{print $2}' | tr -d ' ' | tr -d '\n')
+		[ -n "$vnts_ver" ] && nvram set vnts_ver="v${vnts_ver}"
+	else
+		get_tag
+	fi
  	if [ -f "$VNTS" ] ; then
 		[ ! -x "$VNTS" ] && chmod +x $VNTS
   		[[ "$($VNTS -h 2>&1 | wc -l)" -lt 3 ]] && logger -t "【VNT服务端】" "程序${VNTS}不完整！" && rm -rf $VNTS
