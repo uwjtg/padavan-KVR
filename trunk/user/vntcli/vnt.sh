@@ -194,7 +194,10 @@ vnt_rules() {
 }
 
 start_vntcli() {
-	[ "$vntcli_enable" = "0" ] && exit 1
+	case "$vntcli_enable" in
+		1|2) ;;
+		*) exit 0 ;;
+	esac
 	logger -t "【VNT客户端】" "正在启动vnt-cli"
   	if [ -z "$VNTCLI" ] ; then
 		if [ -x /etc/storage/bin/vnt-cli ] ; then
@@ -359,6 +362,7 @@ EOF
 			CMD="${CMD} --punch ${vntcli_punch}" ;;
 	esac
 	[ "$vntcli_comp" = "lz4" ] && CMD="${CMD} --compressor lz4"
+	[ "$vntcli_comp" = "zstd" ] && logger -t "【VNT客户端】" "当前 vnt-cli 仅支持 lz4，已忽略 zstd"
 	case "$vntcli_relay" in
 		relay|p2p|all) CMD="${CMD} --use-channel ${vntcli_relay}" ;;
 	esac
