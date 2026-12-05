@@ -47,18 +47,19 @@ jobs:
     - name: Fetch VNT/VNT2 binaries
       run: |
         # 二进制不在源码树里，编译前放进插件目录打包进固件（均为 mipsel/musl 静态文件）
-        if [ -d trunk/user/vntcli ]; then
-          mkdir -p trunk/user/vntcli/bin trunk/user/vnts/bin
+        # 注意：Build 用的是 Clone 步骤的 /opt/rt-n56u，不是当前 workspace
+        if [ -d /opt/rt-n56u/trunk/user/vntcli ]; then
+          mkdir -p /opt/rt-n56u/trunk/user/vntcli/bin /opt/rt-n56u/trunk/user/vnts/bin
           curl -fL -o /tmp/vnt-cli "https://github.com/lmq8267/vnt-cli/releases/latest/download/vnt-cli_mipsel-unknown-linux-musl"
           curl -fL -o /tmp/vnts "https://github.com/lmq8267/vnts/releases/latest/download/vnts_mipsel-unknown-linux-musl"
-          install -m 0755 /tmp/vnt-cli trunk/user/vntcli/bin/vnt-cli
-          install -m 0755 /tmp/vnts trunk/user/vnts/bin/vnts
+          install -m 0755 /tmp/vnt-cli /opt/rt-n56u/trunk/user/vntcli/bin/vnt-cli
+          install -m 0755 /tmp/vnts /opt/rt-n56u/trunk/user/vnts/bin/vnts
           echo "VNT1 客户端/服务端已放入 bin/"
         else
-          echo "trunk/user/vntcli 不存在：跳过 VNT1 预置（仍可在线下载）"
+          echo "/opt/rt-n56u/trunk/user/vntcli 不存在：跳过 VNT1 预置（仍可在线下载）"
         fi
-        if [ -d trunk/user/vnt2cli ]; then
-          cd trunk/user/vnt2cli
+        if [ -d /opt/rt-n56u/trunk/user/vnt2cli ]; then
+          cd /opt/rt-n56u/trunk/user/vnt2cli
           mkdir -p bin
           TAG=$(curl -sIL -o /dev/null -w '%{url_effective}' https://github.com/vnt-dev/vnt/releases/latest | sed 's|.*/tag/||')
           [ -z "$TAG" ] && TAG=v2.0.13
@@ -68,7 +69,7 @@ jobs:
           chmod +x bin/vnt2_cli bin/vnt2_ctrl
           echo "${TAG}" > bin/VERSION
         else
-          echo "trunk/user/vnt2cli 不存在：跳过 VNT2 预置（插件仍可在路由器上在线下载）"
+          echo "/opt/rt-n56u/trunk/user/vnt2cli 不存在：跳过 VNT2 预置（插件仍可在路由器上在线下载）"
         fi
     - name: Build Firmware
       env:
