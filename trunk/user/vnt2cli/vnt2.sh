@@ -39,7 +39,7 @@ cli_version() {
 
 # 依次查找可用二进制
 find_cli() {
-	for p in "$VNT2_BIN" /usr/bin/vnt2_cli /etc/storage/bin/vnt2/vnt2_cli /tmp/vnt2/vnt2_cli; do
+	for p in "$VNT2_BIN" /etc/storage/bin/vnt2/vnt2_cli /usr/bin/vnt2_cli /tmp/vnt2/vnt2_cli; do
 		[ -n "$p" ] && [ -x "$p" ] && { echo "$p"; return; }
 	done
 }
@@ -68,7 +68,7 @@ download_vnt2() {
 	dir="/etc/storage/bin/vnt2"
 	avail="$(check_disk_size /etc/storage 2>/dev/null)"
 	case "$avail" in ''|*[!0-9]*) avail=0 ;; esac
-	if [ "$avail" -lt 12 ]; then
+	if [ "$avail" -lt 7 ]; then
 		dir="/tmp/vnt2"
 		logg "/etc/storage 可用空间 ${avail}M，程序改放 ${dir}（重启后需重新下载）"
 	fi

@@ -94,6 +94,13 @@ get_tag() {
 dowload_vntcli() {
 	tag="$1"
 	bin_path=$(dirname "$VNTCLI")
+	case "$bin_path" in
+		/usr/bin|/bin|/sbin|/usr/sbin)
+			VNTCLI=/etc/storage/bin/vnt-cli
+			bin_path=/etc/storage/bin
+			nvram set vntcli_bin=$VNTCLI
+			;;
+	esac
 	[ ! -d "$bin_path" ] && mkdir -p "$bin_path"
 	logger -t "【VNT客户端】" "开始下载 https://github.com/lmq8267/vnt-cli/releases/download/${tag}/vnt-cli_mipsel-unknown-linux-musl 到 $VNTCLI"
 	for proxy in $github_proxys ; do
@@ -125,6 +132,12 @@ dowload_vntcli() {
 }
 
 update_vntcli() {
+	[ -z "$VNTCLI" ] && VNTCLI="$(nvram get vntcli_bin)"
+	if [ -z "$VNTCLI" ] || [ ! -x "$VNTCLI" ] ; then
+		for p in /etc/storage/bin/vnt-cli /usr/bin/vnt-cli ; do
+			[ -x "$p" ] && { VNTCLI="$p"; break; }
+		done
+	fi
 	get_tag
 	[ -z "$tag" ] && logger -t "【VNT客户端】" "无法获取最新版本" && exit 1
 	tag=$(echo $tag | tr -d 'v' | tr -d ' ' | tr -d '\n')
@@ -184,13 +197,21 @@ start_vntcli() {
 	[ "$vntcli_enable" = "0" ] && exit 1
 	logger -t "【VNT客户端】" "正在启动vnt-cli"
   	if [ -z "$VNTCLI" ] ; then
-  		etc_size=`check_disk_size /etc/storage`
-      		if [ "$etc_size" -gt 1 ] ; then
+		if [ -x /etc/storage/bin/vnt-cli ] ; then
+			# 用户手动更新/放置的版本优先
 			VNTCLI=/etc/storage/bin/vnt-cli
-   		else
-     			VNTCLI=/tmp/var/vnt-cli
+		elif [ -x /usr/bin/vnt-cli ] ; then
+			# 固件内置版本（VNT1 已停更，直接使用，不复制、不更新）
+			VNTCLI=/usr/bin/vnt-cli
+		else
+			etc_size=`check_disk_size /etc/storage`
+			if [ "$etc_size" -gt 1 ] ; then
+				VNTCLI=/etc/storage/bin/vnt-cli
+			else
+				VNTCLI=/tmp/var/vnt-cli
+			fi
+			nvram set vntcli_bin=$VNTCLI
 		fi
-  		nvram set vntcli_bin=$VNTCLI
     	fi
 	get_tag
  	if [ -f "$VNTCLI" ] ; then
@@ -208,6 +229,7 @@ start_vntcli() {
 	path=$(dirname "$VNTCLI")
  	vntpath=$(dirname "$VNTCLI")
 	log_path="${path}"
+	[ "$path" = "/usr/bin" ] && log_path=/tmp
 	if [ "$vntcli_log" = "1" ] ; then
 		
 		if [ ! -f "${log_path}/log4rs.yaml" ] ; then

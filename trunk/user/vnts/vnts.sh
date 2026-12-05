@@ -75,6 +75,13 @@ get_tag() {
 dowload_vnts() {
 	tag="$1"
 	bin_path=$(dirname "$VNTS")
+	case "$bin_path" in
+		/usr/bin|/bin|/sbin|/usr/sbin)
+			VNTS=/etc/storage/bin/vnts
+			bin_path=/etc/storage/bin
+			nvram set vnts_bin=$VNTS
+			;;
+	esac
 	[ ! -d "$bin_path" ] && mkdir -p "$bin_path"
 	logger -t "【VNT服务端】" "开始下载 https://github.com/lmq8267/vnts/releases/download/${tag}/vnts_mipsel-unknown-linux-musl 到 $VNTS"
 	for proxy in $github_proxys ; do
@@ -106,6 +113,12 @@ dowload_vnts() {
 }
 
 update_vnts() {
+	[ -z "$VNTS" ] && VNTS="$(nvram get vnts_bin)"
+	if [ -z "$VNTS" ] || [ ! -x "$VNTS" ] ; then
+		for p in /etc/storage/bin/vnts /usr/bin/vnts ; do
+			[ -x "$p" ] && { VNTS="$p"; break; }
+		done
+	fi
 	get_tag
 	[ -z "$tag" ] && logger -t "【VNT服务端】" "无法获取最新版本" && exit 1
 	tag=$(echo $tag | tr -d 'v' | tr -d ' ' | tr -d '\n' )
@@ -138,13 +151,21 @@ start_vnts() {
 	[ "$vnts_enable" = "1" ] || exit 1
 	logger -t "【VNT服务端】" "正在启动vnts"
  	if [ -z "$VNTS" ] ; then
-  		etc_size=`check_disk_size /etc/storage`
-      		if [ "$etc_size" -gt 1 ] ; then
+		if [ -x /etc/storage/bin/vnts ] ; then
+			# 用户手动更新/放置的版本优先
 			VNTS=/etc/storage/bin/vnts
-   		else
-     			VNTS=/tmp/var/vnts
+		elif [ -x /usr/bin/vnts ] ; then
+			# 固件内置版本（VNT1 已停更，直接使用，不复制、不更新）
+			VNTS=/usr/bin/vnts
+		else
+			etc_size=`check_disk_size /etc/storage`
+			if [ "$etc_size" -gt 1 ] ; then
+				VNTS=/etc/storage/bin/vnts
+			else
+				VNTS=/tmp/var/vnts
+			fi
+			nvram set vnts_bin=$VNTS
 		fi
-  		nvram set vnts_bin=$VNTS
     	fi
 	get_tag
  	if [ -f "$VNTS" ] ; then
@@ -163,6 +184,7 @@ start_vnts() {
  	path=$(dirname "$VNTS")
 	if [ "$vnts_log" = "1" ] ; then
 		log_path="${path}/log"
+		[ "$path" = "/usr/bin" ] && log_path=/tmp/vnts
 		if [ ! -f "${log_path}/log4rs.yaml" ] ; then
 			mkdir -p ${log_path}
 cat > "${log_path}/log4rs.yaml"<<EOF
