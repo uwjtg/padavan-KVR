@@ -294,14 +294,17 @@ EOF
 		done	
 	fi
 	routenum=`nvram get vntcli_routenum_x`
-	for r in $(seq 1 $routenum)
+	case "$routenum" in ''|*[!0-9]*) routenum=0 ;; esac
+	r=1
+	while [ "$r" -le "$routenum" ]
 	do
 		i=`expr $r - 1`
 		vnt_route=`nvram get vntcli_route_x$i`
 		vnt_ip=`nvram get vntcli_ip_x$i`
-		vnt_peer="${vnt_route},${vnt_ip}"
-		vnt_peer="$(echo $vnt_peer | tr -d ' ')"
-		CMD="${CMD} -i ${vnt_peer}"
+		if [ -n "$vnt_route" ] && [ -n "$vnt_ip" ] ; then
+			CMD="${CMD} -i ${vnt_route},${vnt_ip}"
+		fi
+		r=`expr $r + 1`
 	done
 	[ -z "$vntcli_serip" ] || CMD="${CMD} -s ${vntcli_serip}"
 	[ "$vntcli_model" = "1" ] && CMD="${CMD} --model xor"
@@ -318,15 +321,11 @@ EOF
 	[ "$vntcli_finger" = "1" ] && CMD="${CMD} --finger"
 	[ "$vntcli_serverw" = "1" ] && CMD="${CMD} -W"
 	[ -z "$vntcli_desname" ] || CMD="${CMD} -n ${vntcli_desname}"
-	if [ -z "$vntcli_id" ] ; then
-		if [ ! -z "$vntcli_ip" ] ; then
-			vntcli_id="$vntcli_ip"
-			nvram set vntcli_id="$vntcli_ip"
-			CMD="${CMD} -d ${$vntcli_id}"
-		fi
-	else
-		CMD="${CMD} -d ${vntcli_id}"
+	if [ -z "$vntcli_id" ] && [ -n "$vntcli_ip" ] ; then
+		vntcli_id="$vntcli_ip"
+		nvram set vntcli_id="$vntcli_ip"
 	fi
+	[ -n "$vntcli_id" ] && CMD="${CMD} -d ${vntcli_id}"
 	[ -z "$vntcli_tunname" ] || CMD="${CMD} --nic ${vntcli_tunname}"
 	[ -z "$vntcli_mtu" ] || CMD="${CMD} -u ${vntcli_mtu}"
 	
@@ -345,12 +344,28 @@ EOF
 		done	
 	fi
 	[ -z "$vntcli_port" ] || CMD="${CMD} --ports ${vntcli_port}"
-	[ -z "$vntcli_wan" ] || CMD="${CMD} --local-dev ${vntcli_wan}"
-	[ "$vntcli_punch" = "0" ] || CMD="${CMD} --punch ${vntcli_punch}"
-	[ "$vntcli_comp" = "0" ] || CMD="${CMD} --compressor ${vntcli_comp}"
-	[ "$vntcli_relay" = "0" ] || CMD="${CMD} --use-channel ${vntcli_relay}"
+	# 出口网卡：AP 模式下 WAN 设备已被桥接进 br0，指定 WAN 网卡会绑定失败，改为自动选择
+	if [ -n "$vntcli_wan" ] ; then
+		if [ "$(nvram get sw_mode)" = "3" ] ; then
+			logger -t "【VNT客户端】" "AP 模式下忽略出口网卡 ${vntcli_wan}，由程序自动选择（br0）"
+		elif [ ! -d "/sys/class/net/${vntcli_wan}" ] ; then
+			logger -t "【VNT客户端】" "出口网卡 ${vntcli_wan} 不存在，改为自动选择"
+		else
+			CMD="${CMD} --local-dev ${vntcli_wan}"
+		fi
+	fi
+	case "$vntcli_punch" in
+		ipv4|ipv6|ipv4-tcp|ipv4-udp|ipv6-tcp|ipv6-udp|all)
+			CMD="${CMD} --punch ${vntcli_punch}" ;;
+	esac
+	[ "$vntcli_comp" = "lz4" ] && CMD="${CMD} --compressor lz4"
+	case "$vntcli_relay" in
+		relay|p2p|all) CMD="${CMD} --use-channel ${vntcli_relay}" ;;
+	esac
 	mappnum=`nvram get vntcli_mappnum_x`
-	for m in $(seq 1 $mappnum)
+	case "$mappnum" in ''|*[!0-9]*) mappnum=0 ;; esac
+	m=1
+	while [ "$m" -le "$mappnum" ]
 	do
 		p=`expr $m - 1`
 		vnt_mappnet=`nvram get vntcli_mappnet_x$p`
@@ -362,9 +377,11 @@ EOF
 		vnt_mappport=`nvram get vntcli_mappport_x$p`
 		vnt_mappip=`nvram get vntcli_mappip_x$p`
 		vnt_mapeerport=`nvram get vntcli_mapeerport_x$p`
-		vnt_mapping="${vnt_mappnet}:0.0.0.0:${vnt_mappport}-${vnt_mappip}:${vnt_mapeerport}"
-		vnt_mapping="$(echo $vnt_mapping | tr -d ' ')"
-		CMD="${CMD} --mapping ${vnt_mapping}"
+		if [ -n "$vnt_mappport" ] && [ -n "$vnt_mappip" ] && [ -n "$vnt_mapeerport" ] ; then
+			vnt_mapping="${vnt_mappnet}:0.0.0.0:${vnt_mappport}-${vnt_mappip}:${vnt_mapeerport}"
+			CMD="${CMD} --mapping ${vnt_mapping}"
+		fi
+		m=`expr $m + 1`
 	done
 	vntclicmd="cd $vntpath ; ./vnt-cli ${CMD} --disable-stats >/tmp/vnt-cli.log 2>&1"
 	fi
