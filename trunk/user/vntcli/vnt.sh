@@ -181,14 +181,14 @@ vnt_rules() {
 	else
 		tunname="${vntcli_tunname}"
 	fi
-	iptables -I INPUT -i ${tunname} -j ACCEPT
-	iptables -I FORWARD -i ${tunname} -o ${tunname} -j ACCEPT
-	iptables -I FORWARD -i ${tunname} -j ACCEPT
-	iptables -t nat -I POSTROUTING -o ${tunname} -j MASQUERADE
+	iptables -C INPUT -i ${tunname} -j ACCEPT 2>/dev/null || iptables -I INPUT -i ${tunname} -j ACCEPT
+	iptables -C FORWARD -i ${tunname} -o ${tunname} -j ACCEPT 2>/dev/null || iptables -I FORWARD -i ${tunname} -o ${tunname} -j ACCEPT
+	iptables -C FORWARD -i ${tunname} -j ACCEPT 2>/dev/null || iptables -I FORWARD -i ${tunname} -j ACCEPT
+	iptables -t nat -C POSTROUTING -o ${tunname} -j MASQUERADE 2>/dev/null || iptables -t nat -I POSTROUTING -o ${tunname} -j MASQUERADE
 	[ "$vntcli_proxy" = "1" ] && sysctl -w net.ipv4.ip_forward=1 >/dev/null 2>&1
 	if [ ! -z "$vnt_tcp_port" ] ; then
-		 iptables -I INPUT -p tcp --dport $vnt_tcp_port -j ACCEPT
-		 ip6tables -I INPUT -p tcp --dport $vnt_tcp_port -j ACCEPT
+		 iptables -C INPUT -p tcp --dport $vnt_tcp_port -j ACCEPT 2>/dev/null || iptables -I INPUT -p tcp --dport $vnt_tcp_port -j ACCEPT
+		 ip6tables -C INPUT -p tcp --dport $vnt_tcp_port -j ACCEPT 2>/dev/null || ip6tables -I INPUT -p tcp --dport $vnt_tcp_port -j ACCEPT
 	fi
 	vnt_keep
 }

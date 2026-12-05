@@ -82,18 +82,25 @@ download_vnt2() {
 		rm -f "$zip"
 	done
 	[ -s "$zip" ] || { logg "下载失败，请手动下载 $url"; return 1; }
-	unzip -o "$zip" vnt2_cli vnt2_ctrl -d "$dir" >/dev/null 2>&1
-	if [ ! -s "$dir/vnt2_cli" ]; then
+	# 先解压到临时目录再 mv 替换：直接覆盖正在运行的二进制会报 Text file busy
+	tmpdir="${dir}.new"
+	rm -rf "$tmpdir" ; mkdir -p "$tmpdir"
+	unzip -o "$zip" vnt2_cli vnt2_ctrl -d "$tmpdir" >/dev/null 2>&1
+	if [ ! -s "$tmpdir/vnt2_cli" ]; then
 		logg "按文件名解压失败，改用流式解压"
-		unzip -p "$zip" vnt2_cli > "$dir/vnt2_cli" 2>/dev/null
-		unzip -p "$zip" vnt2_ctrl > "$dir/vnt2_ctrl" 2>/dev/null
+		unzip -p "$zip" vnt2_cli > "$tmpdir/vnt2_cli" 2>/dev/null
+		unzip -p "$zip" vnt2_ctrl > "$tmpdir/vnt2_ctrl" 2>/dev/null
 	fi
 	rm -f "$zip"
-	if [ ! -s "$dir/vnt2_cli" ]; then
+	if [ ! -s "$tmpdir/vnt2_cli" ]; then
 		logg "解压失败，请手动下载 $url 并解压到 $dir"
+		rm -rf "$tmpdir"
 		return 1
 	fi
-	chmod +x "$dir/vnt2_cli" "$dir/vnt2_ctrl" 2>/dev/null
+	chmod +x "$tmpdir/vnt2_cli" "$tmpdir/vnt2_ctrl" 2>/dev/null
+	mv -f "$tmpdir/vnt2_cli" "$dir/vnt2_cli"
+	[ -s "$tmpdir/vnt2_ctrl" ] && mv -f "$tmpdir/vnt2_ctrl" "$dir/vnt2_ctrl"
+	rm -rf "$tmpdir"
 	nvram set vnt2_bin="$dir/vnt2_cli"
 	nvram set vnt2_ver="$(cli_version "$dir/vnt2_cli")"
 	VNT2_BIN="$dir/vnt2_cli"
@@ -105,9 +112,12 @@ vnt2_rules() {
 	tun="$(conf_get tun_name)"
 	[ -z "$tun" ] && tun="vnt2-tun"
 	iptables -C INPUT -i "$tun" -j ACCEPT 2>/dev/null || iptables -I INPUT -i "$tun" -j ACCEPT 2>/dev/null
-	iptables -C FORWARD -i "$tun" -o "$tun" -j ACCEPT 2>/dev/null || iptables -I FORWARD -i "$tun" -o "$tun" -j ACCEPT 2>/dev/null
-	iptables -C FORWARD -i "$tun" -j ACCEPT 2>/dev/null || iptables -I FORWARD -i "$tun" -j ACCEPT 2>/dev/null
-	iptables -t nat -C POSTROUTING -o "$tun" -j MASQUERADE 2>/dev/null || iptables -t nat -I POSTROUTING -o "$tun" -j MASQUERADE 2>/dev/null
+	# no_nat=true 表示用户自己配置转发/NAT，脚本不重复加规则
+	if [ "$(conf_get no_nat)" != "true" ] ; then
+		iptables -C FORWARD -i "$tun" -o "$tun" -j ACCEPT 2>/dev/null || iptables -I FORWARD -i "$tun" -o "$tun" -j ACCEPT 2>/dev/null
+		iptables -C FORWARD -i "$tun" -j ACCEPT 2>/dev/null || iptables -I FORWARD -i "$tun" -j ACCEPT 2>/dev/null
+		iptables -t nat -C POSTROUTING -o "$tun" -j MASQUERADE 2>/dev/null || iptables -t nat -I POSTROUTING -o "$tun" -j MASQUERADE 2>/dev/null
+	fi
 }
 
 vnt2_keep() {
