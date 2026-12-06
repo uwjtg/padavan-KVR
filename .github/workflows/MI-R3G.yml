@@ -298,6 +298,14 @@ jobs:
         sudo curl -fL -o /tmp/vnts "https://github.com/lmq8267/vnts/releases/latest/download/vnts_mipsel-unknown-linux-musl"
         sudo install -m 0755 /tmp/vnt-cli user/vntcli/bin/vnt-cli
         sudo install -m 0755 /tmp/vnts user/vnts/bin/vnts
+        # VNT2 二进制随固件内置（在线下载在真机上常被墙/超时）：构建期下载 + UPX 压缩后放进 romfs
+        sudo mkdir -p user/vnt2cli/bin
+        sudo curl -fL -o /tmp/vnt2.zip "https://github.com/vnt-dev/vnt/releases/download/v2.0.13/vnt2-mipsel-unknown-linux-musl-v2.0.13.zip"
+        sudo unzip -o -j /tmp/vnt2.zip vnt2_cli vnt2_ctrl -d /tmp/vnt2bin
+        sudo upx -9 -q /tmp/vnt2bin/vnt2_cli /tmp/vnt2bin/vnt2_ctrl || true
+        sudo install -m 0755 /tmp/vnt2bin/vnt2_cli user/vnt2cli/bin/vnt2_cli
+        sudo install -m 0755 /tmp/vnt2bin/vnt2_ctrl user/vnt2cli/bin/vnt2_ctrl
+        ls -lh user/vnt2cli/bin
         ls -l user/vntcli/bin user/vnts/bin
         sudo ./build_firmware_modify $TNAME 0
         sudo mv -f images/*.trx /opt/images/
