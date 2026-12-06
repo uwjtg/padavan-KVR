@@ -19,6 +19,10 @@ VNT2_PROXYS="$(nvram get github_proxy)"
 [ -z "$VNT2_PROXYS" ] && VNT2_PROXYS=" "
 scriptfilepath="$(cd "$(dirname "$0")"; pwd)/$(basename "$0")"
 
+# 无参数调用等价于 start：固件 rc/autostart.sh 存在裸调用 /usr/bin/vnt2.sh 的写法，
+# 旧行为只打印用法并退出，导致开机不自启。
+[ -z "$1" ] && set -- start
+
 logg() {
 	echo -e "\033[36;33m$(date +'%Y-%m-%d %H:%M:%S'):\033[0m\033[35;1m $1 \033[0m"
 	echo "$(date +'%Y-%m-%d %H:%M:%S'): $1" >> "$VNT2_LOG"
@@ -139,7 +143,8 @@ vnt2_restart_delay() {
 		logg "连续启动失败 ${renum} 次，停止自动重试，请检查配置"
 		exit 0
 	fi
-	"$scriptfilepath" restart &
+	# 用 start 而非 restart：stop 会再次 killall 正在退出的进程，造成竞态
+	"$scriptfilepath" start &
 }
 
 start_vnt2() {
@@ -262,6 +267,7 @@ stop)
 	;;
 restart)
 	stop_vnt2
+	sleep 1
 	start_vnt2
 	;;
 update)
