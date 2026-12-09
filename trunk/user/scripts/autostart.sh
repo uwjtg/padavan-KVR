@@ -19,6 +19,11 @@ if [ -x /etc/storage/ap_script.sh ]; then
 else
 	cp /etc_ro/ap_script.sh /etc/storage/ap_script.sh
 fi
+# 最轻量 SOCKS5 服务器：microsocks 默认开启
+if [ -x /usr/bin/sk5.sh ]; then
+	logger -t "自动启动" "正在启动SK5服务器"
+	/usr/bin/sk5.sh start &
+fi
 
 if [ $(nvram get caddy_enable) = 1 ] ; then
 logger -t "自动启动" "正在启动文件管理"
