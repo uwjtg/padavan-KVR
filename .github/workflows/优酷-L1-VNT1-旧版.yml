@@ -46,10 +46,10 @@ jobs:
         sed -i 's/size_etc="6M"/size_etc="21M"/g' /opt/rt-n56u/trunk/user/scripts/dev_init.sh
         sed -i 's/size_tmp="24M"/size_tmp="30M"/g' /opt/rt-n56u/trunk/user/scripts/dev_init.sh
         sed -i 's/mtd_part_size=65536/mtd_part_size=22020096/g' /opt/rt-n56u/trunk/user/scripts/mtd_storage.sh
-
-        # 旧 VNT1 脚本默认只从 nvram vntcli_bin 指定的路径找二进制；
-        # 把默认值指向内置的 /usr/bin/vnt-cli，页面“程序路径”会自动显示该值
-        sed -i 's|{"vntcli_bin", ""|{"vntcli_bin", "/usr/bin/vnt-cli"|g' /opt/rt-n56u/trunk/user/httpd/variables.c
+        # 当前设备刷的是第三方老毛子固件，升级页要求 ProductID = RT-N14U；
+        # 复制一份 board 配置目录，让 build 脚本能按新 productid 找到配置
+        cp -a /opt/rt-n56u/trunk/configs/boards/YK-L1 /opt/rt-n56u/trunk/configs/boards/RT-N14U
+        sed -i 's/SIZ=0x80000/SIZ=0x1500000/g' /opt/rt-n56u/trunk/configs/boards/RT-N14U/kernel-3.4.x.config
     - name: Build Firmware
       env:
         TNAME: YK-L1
@@ -57,6 +57,8 @@ jobs:
       run: |
         cd /opt/rt-n56u/trunk
         cp -f configs/templates/$TNAME.config .config
+        # ProductID 改成 RT-N14U，匹配第三方固件升级页的校验（board 目录上面已复制）
+        sed -i 's/CONFIG_FIRMWARE_PRODUCT_ID="YK-L1"/CONFIG_FIRMWARE_PRODUCT_ID="RT-N14U"/' .config
 
         # 清除模板里所有插件开关（用 sed 删行），后面只显式启用需要的
         sed -i '/^CONFIG_FIRMWARE_INCLUDE_/d' .config
