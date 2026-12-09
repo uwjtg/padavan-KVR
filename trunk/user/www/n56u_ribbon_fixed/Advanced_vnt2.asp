@@ -365,6 +365,14 @@ no_punch = false
 										</div>
 									</td>
 								</tr>
+								<tr><th colspan="3" style="background:#e6e6e6;color:#333;">运行模式与版本（CLI/Web 互斥）</th></tr>
+								<tr><th>CLI 版本</th><td colspan="2"><select name="vnt2_cli_variant" class="input-medium"><option value="full" <% nvram_match_x("", "vnt2_cli_variant", "full", "selected"); %>>完整版 vnt2_cli</option><option value="mini" <% nvram_match_x("", "vnt2_cli_variant", "mini", "selected"); %>>Mini 版 vnt2_cli_mini</option></select><span style="color:#888;"> 版本参数以 --help 实际输出为准</span></td></tr>
+								<tr><th>Web 版本</th><td colspan="2"><select name="vnt2_web_variant" class="input-medium"><option value="mini" <% nvram_match_x("", "vnt2_web_variant", "mini", "selected"); %>>Mini 版（内置/可升级）</option><option value="full" <% nvram_match_x("", "vnt2_web_variant", "full", "selected"); %>>完整版（按需下载）</option></select></td></tr>
+								<tr><th>Web 监听端口</th><td colspan="2"><input type="text" class="input-small" name="vnt2_web_port" value="<% nvram_get_x("","vnt2_web_port"); %>" /> 默认 19099</td></tr>
+								<tr><th>Web 访问令牌</th><td colspan="2"><input type="text" class="input-xlarge" name="vnt2_web_token" value="<% nvram_get_x("","vnt2_web_token"); %>" /></td></tr>
+								<tr><th>Web 管理</th><td colspan="2"><input class="btn btn-success" type="button" value="启动/重启 Web" onclick="$j.post('/apply.cgi', { 'action_mode': ' Restartvnt2web ' }); setTimeout(function(){location.reload();},6000);" /> <input class="btn btn-danger" type="button" value="停止 Web" onclick="$j.post('/apply.cgi', { 'action_mode': ' Stopvnt2web ' }); setTimeout(function(){location.reload();},4000);" /> <input class="btn" type="button" value="Web 状态" onclick="$j.post('/apply.cgi', { 'action_mode': ' CMDvnt2webinfo ' }); setTimeout(function(){location.reload();},3500);" /></td></tr>
+								<tr><th>版本参数说明</th><td colspan="2"><textarea rows="6" readonly="readonly" class="span12" style="font-family:'Courier New';font-size:12px;"><% nvram_dump("vnt2_web_cmd.log",""); %></textarea><br><span style="color:#888;">启动参数：vnt2_web_mini/full --addr 0.0.0.0:19099 --token a147258369 --conf /etc/storage/vnt2.toml；当前版本 mini/full 参数相同，后续以各自 --help 输出为准。</span></td></tr>
+								<tr><th>CF Web 备用入口</th><td colspan="2"><span style="color:#888;">Cloudflare 隧道用于路由器 Web 管理页面外网备用入口；CF1 短码由 vntcf 生成并写入设备 ID，设备名称保持用于区分设备。</span></td></tr>
 								<tr>
 									<td colspan="3" style="border-top: 0 none;">
 										<br />
