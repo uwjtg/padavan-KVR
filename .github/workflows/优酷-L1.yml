@@ -431,7 +431,7 @@ jobs:
         
         # ALDRIVER：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_ALDRIVER=y" >> .config #阿里云盘 约50k
-        sed -i 's/EVM_RESTART_ALDRIVER/EVM_RESTART_VIRTUALHERE/g' ./user/httpd/common.h
+        # 已移除 ALDRIVER/VIRTUALHERE 事件宏重映射，避免 variables.c 与 common.h 不一致导致编译失败
         # VIRTUALHERE：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_VIRTUALHERE=y" >> .config #virtualhere 约30k 后期需要自行下载可执行文件 在trunk/user/virtualhere 
         
