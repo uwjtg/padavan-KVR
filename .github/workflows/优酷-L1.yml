@@ -413,6 +413,24 @@ jobs:
         echo "CONFIG_FIRMWARE_INCLUDE_VNTCLI=y" >> .config #vnt客户端 约80k
         # VNTS：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_VNTS=y" >> .config #vnt服务端 约50k
+        # VNT2 客户端脚本和页面：验证版开启，便于检查新版 WebUI/脚本（不含二进制）
+        echo "CONFIG_FIRMWARE_INCLUDE_VNT2CLI=y" >> .config
+        # VNT1 客户端二进制：内置 vnt-cli，约1MB，小容量设备建议 n
+        echo "CONFIG_FIRMWARE_INCLUDE_VNTCLI_BIN=n" >> .config
+        # VNT1 服务端二进制：内置 vnts，约2.4MB，小容量设备建议 n
+        echo "CONFIG_FIRMWARE_INCLUDE_VNTS_BIN=n" >> .config
+        # VNT2 完整版 CLI：内置 vnt2_cli，约2.3MB(UPX后)，小容量设备建议 n
+        echo "CONFIG_FIRMWARE_INCLUDE_VNT2CLI_BIN=n" >> .config
+        # VNT2 Mini CLI：内置 vnt2_cli_mini，约1.5MB(UPX后)，小容量设备建议 n
+        echo "CONFIG_FIRMWARE_INCLUDE_VNT2CLIMINI_BIN=n" >> .config
+        # VNT2 控制工具：内置 vnt2_ctrl，约0.36MB，小容量设备建议 n
+        echo "CONFIG_FIRMWARE_INCLUDE_VNT2CTRL_BIN=n" >> .config
+        # VNT2 Web Mini：验证版开启内置，便于真机验证 Web Mini 可升级
+        echo "CONFIG_FIRMWARE_INCLUDE_VNT2WEBMINI_BIN=y" >> .config
+        # Cloudflared 二进制：用于路由器 Web 管理页面备用外网入口，验证版保持 n
+        echo "CONFIG_FIRMWARE_INCLUDE_CLOUDFLARED_BIN=n" >> .config
+        # VNTCF：CF 短码桥接工具，把 CF1 短码写入 VNT1/VNT2 设备 ID
+        echo "CONFIG_FIRMWARE_INCLUDE_VNTCF=n" >> .config
         # CLOUDFLARED：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_CLOUDFLARED=y" >> .config #CF的隧道 约50k
         # LUCKY：保留原有设置；详细用途见插件说明
