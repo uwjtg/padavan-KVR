@@ -1,0 +1,110 @@
+name: 优酷-L1 (VNT1 旧版精简)
+
+# 仅用于测试开发：基于 VNT2 引入前的源码 (1dfb3991)，
+# 只带早期 VNT1 WebUI + VNT1 客户端/服务端，构建期内置 vnt-cli 二进制。
+# Release 使用独立 tag，不覆盖正式固件。
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+env:
+  TZ: Asia/Shanghai
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+    - name: Checkout
+      uses: actions/checkout@master
+    - name: Initialization environment
+      env:
+        DEBIAN_FRONTEND: noninteractive
+      run: |
+        sudo apt-get update
+        sudo apt-get -y install unzip libtool-bin curl cmake gperf gawk flex bison nano xxd fakeroot \
+        cpio git python3-docutils gettext automake autopoint texinfo build-essential help2man \
+        pkg-config zlib1g-dev libgmp3-dev libmpc-dev libmpfr-dev libncurses5-dev libltdl-dev wget
+    - name: Install UPX
+      uses: crazy-max/ghaction-upx@v3
+      with:
+        version: v4.2.4
+        install-only: true
+    - name: Clone source code (old commit, before VNT2)
+      env:
+        KERNEL: 3.4
+      run: |
+        git clone https://github.com/${GITHUB_REPOSITORY}.git /opt/rt-n56u
+        cd /opt/rt-n56u
+        git checkout -q 1dfb3991   # 2026-11-22，VNT2 引入前的早期 VNT1 WebUI
+        cd toolchain-mipsel
+        sh dl_toolchain.sh
+        mkdir -p /opt/images/
+
+        # storage 分区扩到 21M（与现有 YK-L1 固件保持一致）
+        sed -i 's/SIZ=0x80000/SIZ=0x1500000/g' /opt/rt-n56u/trunk/configs/boards/YK-L1/kernel-3.4.x.config
+        sed -i 's/size_etc="6M"/size_etc="21M"/g' /opt/rt-n56u/trunk/user/scripts/dev_init.sh
+        sed -i 's/size_tmp="24M"/size_tmp="30M"/g' /opt/rt-n56u/trunk/user/scripts/dev_init.sh
+        sed -i 's/mtd_part_size=65536/mtd_part_size=22020096/g' /opt/rt-n56u/trunk/user/scripts/mtd_storage.sh
+
+        # 旧 VNT1 脚本默认只从 nvram vntcli_bin 指定的路径找二进制；
+        # 把默认值指向内置的 /usr/bin/vnt-cli，页面“程序路径”会自动显示该值
+        sed -i 's|{"vntcli_bin", ""|{"vntcli_bin", "/usr/bin/vnt-cli"|g' /opt/rt-n56u/trunk/user/httpd/variables.c
+    - name: Build Firmware
+      env:
+        TNAME: YK-L1
+        KERNEL: 3.4
+      run: |
+        cd /opt/rt-n56u/trunk
+        cp -f configs/templates/$TNAME.config .config
+
+        # 清除模板里所有插件开关（用 sed 删行），后面只显式启用需要的
+        sed -i '/^CONFIG_FIRMWARE_INCLUDE_/d' .config
+        sed -i '/^CONFIG_FIRMWARE_ENABLE_/d' .config
+
+        # ---- 极简插件集：基础系统 + VNT1 ----
+        echo "CONFIG_FIRMWARE_ENABLE_IPV6=y" >> .config
+        echo "CONFIG_FIRMWARE_ENABLE_USB=y" >> .config
+        echo "CONFIG_FIRMWARE_ENABLE_FAT=y" >> .config
+        echo "CONFIG_FIRMWARE_ENABLE_EXT3=y" >> .config
+        echo "CONFIG_FIRMWARE_ENABLE_EXT4=y" >> .config
+        echo "CONFIG_FIRMWARE_INCLUDE_CURL=y" >> .config
+        echo "CONFIG_FIRMWARE_INCLUDE_DROPBEAR=y" >> .config
+        echo "CONFIG_FIRMWARE_INCLUDE_DROPBEAR_FAST_CODE=y" >> .config
+        echo "CONFIG_FIRMWARE_INCLUDE_VNTCLI=y" >> .config
+        echo "CONFIG_FIRMWARE_INCLUDE_VNTS=y" >> .config
+
+        sudo ./clear_tree
+
+        # 构建期下载 VNT1 二进制并内置（避免真机在线下载失败）
+        sudo mkdir -p user/vntcli/bin
+        sudo curl -fL -o /tmp/vnt-cli "https://github.com/lmq8267/vnt-cli/releases/latest/download/vnt-cli_mipsel-unknown-linux-musl"
+        sudo upx -9 -q /tmp/vnt-cli || true
+        sudo install -m 0755 /tmp/vnt-cli user/vntcli/bin/vnt-cli
+        ls -lh user/vntcli/bin/vnt-cli
+
+        # 让旧 Makefile 把二进制装进 /usr/bin/vnt-cli（原版只装脚本）
+        sed -i 's|\t$(ROMFSINST) $(THISDIR)/vnt.sh /usr/bin/vnt.sh|\t$(ROMFSINST) $(THISDIR)/vnt.sh /usr/bin/vnt.sh\n\t$(ROMFSINST) -p +x $(THISDIR)/bin/vnt-cli /usr/bin/vnt-cli|' user/vntcli/Makefile
+        cat user/vntcli/Makefile
+
+        sudo ./build_firmware_modify $TNAME 0
+        sudo mv -f images/*.trx /opt/images/
+        cp -f .config /opt/images/${TNAME}-VNT1-old.config
+        echo "build_time=$(date '+%Y年%m月%d日%H:%M:%S' | jq -sRr @uri)" >> $GITHUB_ENV
+    - name: Upload packages
+      uses: actions/upload-artifact@master
+      if: always()
+      with:
+        name: YK-L1-VNT1-old
+        path: /opt/images
+    - name: Release
+      uses: softprops/action-gh-release@v3
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        overwrite_files: true
+        body: |
+          > ### 优酷-L1 旧版精简固件（测试开发用）
+          基于 VNT2 引入前源码 `1dfb3991`，只带早期 VNT1 WebUI + VNT1 客户端/服务端，内置 vnt-cli。
+          编译时间：${{ env.build_time }}
+        tag_name: YK-L1-VNT1-old
+        files: /opt/images/*
