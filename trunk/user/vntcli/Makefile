@@ -10,5 +10,6 @@ clean:
 
 romfs:
 	$(ROMFSINST) $(THISDIR)/vnt.sh /usr/bin/vnt.sh
+ifeq ($(CONFIG_FIRMWARE_INCLUDE_VNTCLI_BIN),y)
 	$(ROMFSINST) -p +x $(THISDIR)/bin/vnt-cli /usr/bin/vnt-cli
-
+endif
