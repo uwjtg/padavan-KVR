@@ -391,39 +391,67 @@ jobs:
 
         ##################################
         
+        # FRPC：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_FRPC=y" >> .config  ## FRPC 客户端 约8k
+        # FRPS：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_FRPS=n" >> .config  ## FRPS 服务端 约8k
+        # WIREGUARD：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_WIREGUARD=n" >> .config  ## wireguard 约1M
+        # TUNSAFE：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_TUNSAFE=n" >> .config ## tunsafe（wireguard的TCP方式）
+        # ZEROTIER：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y" >> .config ## zerotier 约 20k
+        # ALIDDNS：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_ALIDDNS=n" >> .config #阿里DDNS ~20k
+        # DDNSTO：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_DDNSTO=n" >> .config #ddnsto 约800k  已删除 /trunk/user/httpd/common.h
+        # TAILSCALE：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_TAILSCALE=n" >> .config #tailscale 约20k
+        # NATPIERCE：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_NATPIERCE=n" >> .config #皎月连 约20k
+        # VNTCLI：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_VNTCLI=y" >> .config #vnt客户端 约80k
+        # VNTS：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_VNTS=y" >> .config #vnt服务端 约50k
+        # CLOUDFLARED：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_CLOUDFLARED=y" >> .config #CF的隧道 约50k
+        # LUCKY：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_LUCKY=y" >> .config #LUCKY 约50k
+        # CLOUDFLARE：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_CLOUDFLARE=y" >> .config #CF-ddns 约50k
+        # EASYTIER：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_EASYTIER=n" >> .config #EasyTier 约50k
         
+        # ALIST：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_ALIST=n" >> .config #ALIST文件列表 约80k
+        # WXSEND：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_WXSEND=y" >> .config #微信推送 约50k
+        # UUPLUGIN：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_UUPLUGIN=y" >> .config #网易UU加速器 约50k
         
+        # ALDRIVER：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_ALDRIVER=y" >> .config #阿里云盘 约50k
         sed -i 's/EVM_RESTART_ALDRIVER/EVM_RESTART_VIRTUALHERE/g' ./user/httpd/common.h
+        # VIRTUALHERE：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_VIRTUALHERE=y" >> .config #virtualhere 约30k 后期需要自行下载可执行文件 在trunk/user/virtualhere 
         
+        # WYY：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_WYY=n" >> .config #网易云解锁 约80k 已删除 /trunk/user/httpd/common.h
+        # BAFA：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_BAFA=n" >> .config #巴法云 约90k
+        # CADDY：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_CADDY=y" >> .config #在线文件管理服务不占空间(4.0kb左右)
+        # SMARTDNS：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_SMARTDNS=n" >> .config #smartdns
+        # ADGUARDHOME：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_ADGUARDHOME=y" >> .config #adguardhome不占空间(7.2kb左右)
+        # NETCAT：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_NETCAT=y" >> .config #nc工具
+        # MSD_LITE：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_MSD_LITE=y" >> .config #MSD_LITE工具
         
         
+        # V2RAYA：保留原有设置；详细用途见插件说明
         #echo "CONFIG_FIRMWARE_INCLUDE_V2RAYA=n" >> .config #v2raya 已删除 /trunk/user/httpd/common.h
         #echo "CONFIG_FIRMWARE_INCLUDE_NVPPROXY=n" >> .config #NVPPROXY 已删除 请查看/trunk/user/httpd/common.h
         ##科学上网## 已删除 请查看/trunk/user/httpd/common.h
@@ -435,6 +463,39 @@ jobs:
         
         #########################################################################################
         sudo ./clear_tree
+        # 内置二进制按开关条件下载；默认 n 时不会进入固件，适配 8MB/16MB 设备
+        if grep -q 'CONFIG_FIRMWARE_INCLUDE_VNTCLI_BIN=y' .config; then
+          sudo mkdir -p user/vntcli/bin
+          sudo curl -fL -o /tmp/vnt-cli "https://github.com/lmq8267/vnt-cli/releases/latest/download/vnt-cli_mipsel-unknown-linux-musl"
+          sudo install -m 0755 /tmp/vnt-cli user/vntcli/bin/vnt-cli
+        fi
+        if grep -q 'CONFIG_FIRMWARE_INCLUDE_VNTS_BIN=y' .config; then
+          sudo mkdir -p user/vnts/bin
+          sudo curl -fL -o /tmp/vnts "https://github.com/lmq8267/vnts/releases/latest/download/vnts_mipsel-unknown-linux-musl"
+          sudo install -m 0755 /tmp/vnts user/vnts/bin/vnts
+        fi
+        if grep -qE 'CONFIG_FIRMWARE_INCLUDE_VNT2(CLI|CLIMINI|CTRL|WEBMINI)_BIN=y' .config; then
+          sudo mkdir -p user/vnt2cli/bin /tmp/vnt2bin
+          sudo curl -fL -o /tmp/vnt2.zip "https://github.com/vnt-dev/vnt/releases/download/v2.0.13/vnt2-mipsel-unknown-linux-musl-v2.0.13.zip"
+          for name in vnt2_cli vnt2_cli_mini vnt2_ctrl vnt2_web_mini; do
+            case "$name" in
+              vnt2_cli) key=CONFIG_FIRMWARE_INCLUDE_VNT2CLI_BIN ;;
+              vnt2_cli_mini) key=CONFIG_FIRMWARE_INCLUDE_VNT2CLIMINI_BIN ;;
+              vnt2_ctrl) key=CONFIG_FIRMWARE_INCLUDE_VNT2CTRL_BIN ;;
+              vnt2_web_mini) key=CONFIG_FIRMWARE_INCLUDE_VNT2WEBMINI_BIN ;;
+            esac
+            if grep -q "$key=y" .config; then
+              sudo unzip -o -j /tmp/vnt2.zip "$name" -d /tmp/vnt2bin
+              sudo upx -9 -q "/tmp/vnt2bin/$name" || true
+              sudo install -m 0755 "/tmp/vnt2bin/$name" "user/vnt2cli/bin/$name"
+            fi
+          done
+        fi
+        if grep -q 'CONFIG_FIRMWARE_INCLUDE_CLOUDFLARED_BIN=y' .config; then
+          sudo mkdir -p user/cloudflared/bin
+          sudo curl -fL -o /tmp/cloudflared "https://github.com/lmq8267/cloudflared/releases/latest/download/cloudflared_mipsel"
+          sudo install -m 0755 /tmp/cloudflared user/cloudflared/bin/cloudflared
+        fi
         sudo ./build_firmware_modify $TNAME 0
         sudo mv -f images/*.trx /opt/images/
         cp -f .config /opt/images/${TNAME}.config
