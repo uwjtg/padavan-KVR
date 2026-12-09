@@ -19,3 +19,4 @@ clean:
 
 romfs:
 	$(ROMFSINST) -p +x $(THISDIR)/$(SRC_NAME)/microsocks /usr/bin/microsocks
+	$(ROMFSINST) -p +x $(THISDIR)/sk5.sh /usr/bin/sk5.sh
