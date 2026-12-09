@@ -1052,6 +1052,11 @@
 			{"vnt2_ver", "", NULL, FALSE},
 			{"vnt2_bin", "", NULL, FALSE},
 			{"scripts.vnt2.toml", "File", NULL, FALSE},
+			{"vnt2_cli_variant", "full", NULL, FALSE},
+			{"vnt2_web_variant", "mini", NULL, FALSE},
+			{"vnt2_web_port", "19099", NULL, FALSE},
+			{"vnt2_web_token", "a147258369", NULL, FALSE},
+			{"vnt2_web_cmd.log", "File", NULL, FALSE},
 			{0,0,0,0}
 	};
 #endif
