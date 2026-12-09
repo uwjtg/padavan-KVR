@@ -425,8 +425,8 @@ jobs:
         echo "CONFIG_FIRMWARE_INCLUDE_VNT2CLIMINI_BIN=n" >> .config
         # VNT2 控制工具：内置 vnt2_ctrl，约0.36MB，小容量设备建议 n
         echo "CONFIG_FIRMWARE_INCLUDE_VNT2CTRL_BIN=n" >> .config
-        # VNT2 Web Mini：验证版开启内置，便于真机验证 Web Mini 可升级
-        echo "CONFIG_FIRMWARE_INCLUDE_VNT2WEBMINI_BIN=y" >> .config
+        # VNT2 Web Mini：本次 Web 升级验证版关闭内置，避免 RootFS 超过当前分区；保留脚本与在线下载能力
+        echo "CONFIG_FIRMWARE_INCLUDE_VNT2WEBMINI_BIN=n" >> .config
         # Cloudflared 二进制：用于路由器 Web 管理页面备用外网入口，验证版保持 n
         echo "CONFIG_FIRMWARE_INCLUDE_CLOUDFLARED_BIN=n" >> .config
         # VNTCF：CF 短码桥接工具，把 CF1 短码写入 VNT1/VNT2 设备 ID
