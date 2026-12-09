@@ -4225,6 +4225,27 @@ apply_cgi(const char *url, webs_t wp)
 #endif
 		return 0;
 	}
+	else if (!strcmp(value, " Restartvnt2web "))
+	{
+#if defined(APP_VNT2CLI)
+		system("/usr/bin/vnt2.sh web-restart &");
+#endif
+		return 0;
+	}
+	else if (!strcmp(value, " Stopvnt2web "))
+	{
+#if defined(APP_VNT2CLI)
+		system("/usr/bin/vnt2.sh web-stop &");
+#endif
+		return 0;
+	}
+	else if (!strcmp(value, " CMDvnt2webinfo "))
+	{
+#if defined(APP_VNT2CLI)
+		system("/usr/bin/vnt2.sh web-info &");
+#endif
+		return 0;
+	}
 	else if (!strcmp(value, " Clearvnt2Cmd "))
 	{
 #if defined(APP_VNT2CLI)
