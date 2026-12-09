@@ -22,18 +22,16 @@ allow_proxy_clients() {
 			&& iptables -D INPUT ! -s "$lan_ip/$lan_mask" -p tcp --dport "$PORT" -j DROP 2>/dev/null
 	fi
 
-	# WAN 不允许直接访问 SOCKS5，只接受 LAN 和 VNT 虚拟网
+	# 放行所有非 WAN 入站：VNT1、VNT2、LAN、loopback 及其它虚拟网段均可借用出口
+	# WAN 单独拒绝，避免 SOCKS5 暴露到公网
 	if [ -n "$wan_if" ]; then
+		iptables -C INPUT ! -i "$wan_if" -p tcp --dport "$PORT" -j ACCEPT 2>/dev/null \
+			|| iptables -I INPUT 1 ! -i "$wan_if" -p tcp --dport "$PORT" -j ACCEPT 2>/dev/null
 		iptables -C INPUT -i "$wan_if" -p tcp --dport "$PORT" -j DROP 2>/dev/null \
-			|| iptables -I INPUT 1 -i "$wan_if" -p tcp --dport "$PORT" -j DROP 2>/dev/null
-	fi
-	iptables -C INPUT -i lo -p tcp --dport "$PORT" -j ACCEPT 2>/dev/null \
-		|| iptables -I INPUT 1 -i lo -p tcp --dport "$PORT" -j ACCEPT 2>/dev/null
-	iptables -C INPUT -i vnt+ -p tcp --dport "$PORT" -j ACCEPT 2>/dev/null \
-		|| iptables -I INPUT 2 -i vnt+ -p tcp --dport "$PORT" -j ACCEPT 2>/dev/null
-	if [ -n "$lan_ip" ] && [ -n "$lan_mask" ]; then
-		iptables -C INPUT -s "$lan_ip/$lan_mask" -p tcp --dport "$PORT" -j ACCEPT 2>/dev/null \
-			|| iptables -I INPUT 3 -s "$lan_ip/$lan_mask" -p tcp --dport "$PORT" -j ACCEPT 2>/dev/null
+			|| iptables -I INPUT 2 -i "$wan_if" -p tcp --dport "$PORT" -j DROP 2>/dev/null
+	else
+		iptables -C INPUT -p tcp --dport "$PORT" -j ACCEPT 2>/dev/null \
+			|| iptables -I INPUT 1 -p tcp --dport "$PORT" -j ACCEPT 2>/dev/null
 	fi
 }
 
@@ -46,7 +44,7 @@ case "$1" in
 		fi
 		"$BIN" -i 0.0.0.0 -p "$PORT" >"$LOG" 2>&1 &
 		allow_proxy_clients
-		logger -t "SK5服务器" "microsocks 已启动，端口 $PORT（LAN/VNT，禁止 WAN）"
+		logger -t "SK5服务器" "microsocks 已启动，端口 $PORT（放行所有非 WAN，禁止 WAN）"
 		;;
 	stop)
 		killall microsocks 2>/dev/null
