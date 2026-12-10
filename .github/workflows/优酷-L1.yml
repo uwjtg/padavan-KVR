@@ -1,7 +1,10 @@
 
 name: 优酷-L1
 
-on: 
+on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 #设置仓库的读写权限
