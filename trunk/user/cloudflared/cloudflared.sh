@@ -3,8 +3,8 @@
 # 二进制优先级：用户指定 → storage 升级版 → 固件内置保底 → /tmp 在线下载
 PROG="$(nvram get cloudflared_bin)"
 if [ -z "$PROG" ] || [ ! -x "$PROG" ]; then
-	if [ -x /etc/storage/bin/cloudflared/cloudflared ]; then PROG=/etc/storage/bin/cloudflared/cloudflared
-	elif [ -x /usr/bin/cloudflared ]; then PROG=/usr/bin/cloudflared
+	if [ -x /usr/bin/cloudflared ]; then PROG=/usr/bin/cloudflared
+	elif [ -x /etc/storage/bin/cloudflared/cloudflared ]; then PROG=/etc/storage/bin/cloudflared/cloudflared
 	else PROG=/tmp/cloudflared
 	fi
 	nvram set cloudflared_bin="$PROG"
