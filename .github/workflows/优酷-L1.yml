@@ -41,11 +41,12 @@ jobs:
         sh dl_toolchain.sh
         mkdir -p /opt/images/
         
-        ##### 修改内存空间和 storage空间， 集成下方插件后固件大小约10M多， 因此这里修改storage可用空间为32-11=21M   计算得出 21*1024*1024=十进制 22020096  十六进制 0x1500000
-        sed -i 's/SIZ=0x80000/SIZ=0x1500000/g' /opt/rt-n56u/trunk/configs/boards/YK-L1/kernel-3.4.x.config
+        ##### 修改内存空间和 storage空间：内置 VNT1/VNT2Mini/Cloudflared 后固件约18M，storage 取 32-18-1.2-0.3≈12M
+        ##### 计算得出 12*1024*1024=十进制 12582912  十六进制 0xC00000
+        sed -i 's/SIZ=0x80000/SIZ=0xC00000/g' /opt/rt-n56u/trunk/configs/boards/YK-L1/kernel-3.4.x.config
         sed -i 's/size_etc="6M"/size_etc="21M"/g' /opt/rt-n56u/trunk/user/scripts/dev_init.sh
         sed -i 's/size_tmp="24M"/size_tmp="30M"/g' /opt/rt-n56u/trunk/user/scripts/dev_init.sh
-        sed -i 's/mtd_part_size=65536/mtd_part_size=22020096/g' /opt/rt-n56u/trunk/user/scripts/mtd_storage.sh
+        sed -i 's/mtd_part_size=65536/mtd_part_size=12582912/g' /opt/rt-n56u/trunk/user/scripts/mtd_storage.sh
     - name: Build Firmware
       env:
         TNAME: YK-L1
