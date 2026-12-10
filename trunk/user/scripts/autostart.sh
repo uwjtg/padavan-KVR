@@ -201,6 +201,11 @@ logger -t "自动启动" "正在启动cloudflared"
 /usr/bin/cloudflared.sh start &
 fi
 
+if [ -x /usr/bin/cfweb.sh ] ; then
+	logger -t "自动启动" "正在启动 CF Web 短码同步"
+	/usr/bin/cfweb.sh start &
+fi
+
 if [ $(nvram get wireguard_enable) = 1 ] ; then
 logger -t "自动启动" "正在启动wireguard"
 /usr/bin/wireguard.sh start &
