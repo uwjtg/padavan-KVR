@@ -1056,6 +1056,7 @@
 			{"vnt2_web_variant", "mini", NULL, FALSE},
 			{"vnt2_web_port", "19099", NULL, FALSE},
 			{"vnt2_web_token", "a147258369", NULL, FALSE},
+			{"vnt2_run_mode", "cli", NULL, FALSE},
 			{"vnt2_web_cmd.log", "File", NULL, FALSE},
 			{0,0,0,0}
 	};
@@ -1473,6 +1474,8 @@
 			{"cloudflared_enable", "", NULL, EVM_RESTART_CLOUDFLARED},
 			{"cloudflared_cmd", "", NULL, EVM_RESTART_CLOUDFLARED},
 			{"cloudflared_bin", "", NULL, EVM_RESTART_CLOUDFLARED},
+			{"cloudflared_ver", "", NULL, FALSE},
+			{"cloudflared_ver_n", "", NULL, FALSE},
 			{"cloudflared.log", "File", NULL, EVM_RESTART_CLOUDFLARED},
 			{0,0,0,0}
 	};
