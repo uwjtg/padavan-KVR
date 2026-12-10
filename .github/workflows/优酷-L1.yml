@@ -517,8 +517,7 @@ jobs:
           done
         fi
         if grep -q 'CONFIG_FIRMWARE_INCLUDE_CLOUDFLARED_BIN=y' .config; then
-          sudo mkdir -p user/cloudflared/bin
-          sudo install -m 0755 user/cloudflared/cloudflared user/cloudflared/bin/cloudflared
+          test -f user/cloudflared/bin/cloudflared || { echo "cloudflared 二进制缺失: user/cloudflared/bin/cloudflared"; exit 1; }
         fi
         sudo ./build_firmware_modify $TNAME 0
         sudo mv -f images/*.trx /opt/images/
