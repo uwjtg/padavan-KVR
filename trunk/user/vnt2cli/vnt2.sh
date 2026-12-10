@@ -7,7 +7,10 @@
 
 VNT2_ENABLE="$(nvram get vnt2_enable)"
 VNT2_BIN="$(nvram get vnt2_bin)"
+VNT2_RUN_MODE="$(nvram get vnt2_run_mode)"
+[ -z "$VNT2_RUN_MODE" ] && VNT2_RUN_MODE="cli"
 VNT2_CLI_VARIANT="$(nvram get vnt2_cli_variant)"
+[ -z "$VNT2_CLI_VARIANT" ] && VNT2_CLI_VARIANT="mini"
 VNT2_WEB_VARIANT="$(nvram get vnt2_web_variant)"
 VNT2_CONF="/etc/storage/vnt2.toml"
 VNT2_LOG="/tmp/vnt2.log"
@@ -172,7 +175,7 @@ start_vnt2() {
 	fi
 	cli="$(find_cli)"
 	if [ -z "$cli" ]; then
-		logg "未找到 vnt2_cli，开始在线下载..."
+		logg "未找到 ${VNT2_CLI_VARIANT} CLI，开始在线下载..."
 		tag_now
 		[ -z "$tag" ] && tag="$VNT2_FALLBACK_TAG"
 		case "$VNT2_CLI_VARIANT" in mini) download_vnt2_files "$tag" vnt2_cli_mini || exit 1 ;; *) download_vnt2_files "$tag" vnt2_cli || exit 1 ;; esac
@@ -312,9 +315,9 @@ vnt2_info() {
 }
 
 case "$1" in
-	start) start_vnt2 ;;
+	start) [ "$VNT2_RUN_MODE" = "web" ] && start_web || start_vnt2 ;;
 	stop) stop_vnt2 ;;
-	restart) stop_vnt2; sleep 1; start_vnt2 ;;
+	restart) stop_vnt2; stop_web; sleep 1; [ "$VNT2_RUN_MODE" = "web" ] && start_web || start_vnt2 ;;
 	update) update_vnt2 ;;
 	info) vnt2_info ;;
 	web-start) start_web ;;
