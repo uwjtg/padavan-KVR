@@ -4246,6 +4246,28 @@ apply_cgi(const char *url, webs_t wp)
 #endif
 		return 0;
 	}
+	else if (!strcmp(value, " VNTCFsync "))
+	{
+		system("/usr/bin/vntcf sync 'Cloudflare-Web' >/tmp/vnt_cf_cmd.log 2>&1 &");
+		return 0;
+	}
+	else if (!strcmp(value, " VNTCFapply "))
+	{
+		system("/usr/bin/vntcf apply >/tmp/vnt_cf_cmd.log 2>&1 &");
+		return 0;
+	}
+	else if (!strcmp(value, " VNTCFdecode "))
+	{
+		system("/usr/bin/vntcf decode $(cat /tmp/vnt_cf_code 2>/dev/null) >/tmp/vnt_cf_cmd.log 2>&1 &");
+		return 0;
+	}
+	else if (!strcmp(value, " ClearVNTCFLog "))
+	{
+		unlink("/tmp/vnt_cf_cmd.log");
+		unlink("/etc/storage/vnt_cf_registry.tsv");
+		websRedirect(wp, current_url);
+		return 0;
+	}
 	else if (!strcmp(value, " Clearvnt2Cmd "))
 	{
 #if defined(APP_VNT2CLI)
