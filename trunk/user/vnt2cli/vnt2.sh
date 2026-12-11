@@ -195,7 +195,8 @@ start_vnt2() {
 	fi
 	logg "启动 ${cli} --conf ${conf}"
 	echo "${cli} --conf ${conf}" > /tmp/vnt2.cmd
-	( cd /tmp && "$cli" --conf "$conf" >>"$VNT2_LOG" 2>&1 & )
+	mkdir -p /tmp/.config
+	( cd /tmp && HOME=/tmp XDG_CONFIG_HOME=/tmp/.config "$cli" --conf "$conf" >>"$VNT2_LOG" 2>&1 & )
 	sleep 4
 	if [ -n "$(pidof vnt2_cli vnt2_cli_mini 2>/dev/null)" ]; then
 		nvram set vnt2_ver="$(cli_version "$cli")"
@@ -249,7 +250,8 @@ start_web() {
 	fi
 	[ -z "$web" ] && { echo "未找到 Web 程序"; exit 1; }
 	killall vnt2_web_mini vnt2_web 2>/dev/null; sleep 1
-	( cd /tmp && "$web" --addr "0.0.0.0:$VNT2_WEB_PORT" --token "$VNT2_WEB_TOKEN" --conf "$VNT2_CONF" >>"$VNT2_WEB_LOG" 2>&1 & )
+	mkdir -p /tmp/.config
+	( cd /tmp && HOME=/tmp XDG_CONFIG_HOME=/tmp/.config "$web" --addr "0.0.0.0:$VNT2_WEB_PORT" --token "$VNT2_WEB_TOKEN" --conf "$VNT2_CONF" >>"$VNT2_WEB_LOG" 2>&1 & )
 	vnt2_web_rules
 	sleep 3
 	echo "Web UI: http://$(nvram get lan_ipaddr):$VNT2_WEB_PORT/?token=$VNT2_WEB_TOKEN" > "$VNT2_WEB_URL"

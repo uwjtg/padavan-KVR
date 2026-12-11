@@ -35,6 +35,14 @@ allow_proxy_clients() {
 	fi
 }
 
+sk5_keep() {
+	[ -s /tmp/script/_opt_script_check ] || return
+	sed -Ei '/【SK5】|^$/d' /tmp/script/_opt_script_check 2>/dev/null
+	cat >> "/tmp/script/_opt_script_check" <<-OSC
+	[ -z "\$(iptables -S INPUT 2>/dev/null | grep -F -- '--dport $PORT')" ] && logger -t "SK5服务器" "防火墙规则失效，重新添加" && /usr/bin/sk5.sh start #【SK5】
+	OSC
+}
+
 case "$1" in
 	start)
 		[ "$ENABLE" = "1" ] || exit 0
@@ -45,10 +53,12 @@ case "$1" in
 		fi
 		# 进程已存在时也要重加规则（防火墙重建后规则会丢）
 		allow_proxy_clients
+		sk5_keep
 		logger -t "SK5服务器" "microsocks 已启动，端口 $PORT（放行所有非 WAN，禁止 WAN）"
 		;;
 	stop)
 		killall microsocks 2>/dev/null
+		sed -Ei '/【SK5】|^$/d' /tmp/script/_opt_script_check 2>/dev/null
 		logger -t "SK5服务器" "microsocks 已停止"
 		;;
 	restart)
