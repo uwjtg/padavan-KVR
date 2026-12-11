@@ -232,17 +232,17 @@ jobs:
         # VNT2 客户端脚本和页面：只含 vnt2.sh/Advanced_vnt2.asp，不含二进制
         echo "CONFIG_FIRMWARE_INCLUDE_VNT2CLI=y" >> .config
         # VNT1 客户端二进制：内置 vnt-cli，约1MB，小容量设备建议 n
-        echo "CONFIG_FIRMWARE_INCLUDE_VNTCLI_BIN=n" >> .config
+        echo "CONFIG_FIRMWARE_INCLUDE_VNTCLI_BIN=y" >> .config
         # VNT1 服务端二进制：内置 vnts，约2.4MB，小容量设备建议 n
         echo "CONFIG_FIRMWARE_INCLUDE_VNTS_BIN=n" >> .config
         # VNT2 完整版 CLI：内置 vnt2_cli，约2.3MB(UPX后)，小容量设备建议 n
         echo "CONFIG_FIRMWARE_INCLUDE_VNT2CLI_BIN=n" >> .config
         # VNT2 Mini CLI：内置 vnt2_cli_mini，约1.5MB(UPX后)，小容量设备建议 n
-        echo "CONFIG_FIRMWARE_INCLUDE_VNT2CLIMINI_BIN=n" >> .config
+        echo "CONFIG_FIRMWARE_INCLUDE_VNT2CLIMINI_BIN=y" >> .config
         # VNT2 控制工具：内置 vnt2_ctrl，约0.36MB，小容量设备建议 n
-        echo "CONFIG_FIRMWARE_INCLUDE_VNT2CTRL_BIN=n" >> .config
+        echo "CONFIG_FIRMWARE_INCLUDE_VNT2CTRL_BIN=y" >> .config
         # VNT2 Web Mini：内置 vnt2_web_mini，约2MB(UPX后)，只内置 mini，不内置 full
-        echo "CONFIG_FIRMWARE_INCLUDE_VNT2WEBMINI_BIN=n" >> .config
+        echo "CONFIG_FIRMWARE_INCLUDE_VNT2WEBMINI_BIN=y" >> .config
         # WireGuard：VPN 功能，默认关闭
         echo "CONFIG_FIRMWARE_INCLUDE_WIREGUARD=n" >> .config
         # TUNSAFE：WireGuard TCP 封装，默认关闭
@@ -256,21 +256,21 @@ jobs:
         # EasyTier：异地组网，默认关闭
         echo "CONFIG_FIRMWARE_INCLUDE_EASYTIER=n" >> .config
         # Cloudflared 脚本和页面：用于路由器 Web 管理页面备用外网入口，不含二进制
-        echo "CONFIG_FIRMWARE_INCLUDE_CLOUDFLARED=n" >> .config
+        echo "CONFIG_FIRMWARE_INCLUDE_CLOUDFLARED=y" >> .config
         # Cloudflared 二进制：内置保底二进制，可在线更新，小容量设备建议 n
-        echo "CONFIG_FIRMWARE_INCLUDE_CLOUDFLARED_BIN=n" >> .config
+        echo "CONFIG_FIRMWARE_INCLUDE_CLOUDFLARED_BIN=y" >> .config
         # Cloudflare DDNS：Cloudflare DDNS 功能，默认关闭
         echo "CONFIG_FIRMWARE_INCLUDE_CLOUDFLARE=n" >> .config
         # VNTCF：CF 短码桥接工具，把 CF1 短码写入 VNT1/VNT2 设备 ID
-        echo "CONFIG_FIRMWARE_INCLUDE_VNTCF=n" >> .config
+        echo "CONFIG_FIRMWARE_INCLUDE_VNTCF=y" >> .config
         # SK5：最轻量 SOCKS5 服务器（microsocks），默认关闭
-        echo "CONFIG_FIRMWARE_INCLUDE_MICROSOCKS=n" >> .config
+        echo "CONFIG_FIRMWARE_INCLUDE_MICROSOCKS=y" >> .config
         # 阿里 DDNS：默认关闭
         echo "CONFIG_FIRMWARE_INCLUDE_ALIDDNS=n" >> .config
         # DDNSTO：默认关闭
         echo "CONFIG_FIRMWARE_INCLUDE_DDNSTO=n" >> .config
         # Lucky：默认关闭
-        echo "CONFIG_FIRMWARE_INCLUDE_LUCKY=n" >> .config
+        echo "CONFIG_FIRMWARE_INCLUDE_LUCKY=y" >> .config
         # UU 插件：网易 UU 加速器，默认关闭
         echo "CONFIG_FIRMWARE_INCLUDE_UUPLUGIN=n" >> .config
         # 微信推送：默认关闭
@@ -288,21 +288,21 @@ jobs:
 
         ## 存储 / 文件共享：默认关闭，需要 NAS 时再自行改 y
         # UFSD：Paragon NTFS 驱动，默认关闭
-        echo "CONFIG_FIRMWARE_ENABLE_UFSD=n" >> .config
+        echo "CONFIG_FIRMWARE_ENABLE_UFSD=y" >> .config
         # FAT/FAT32：默认关闭
-        echo "CONFIG_FIRMWARE_ENABLE_FAT=n" >> .config
+        echo "CONFIG_FIRMWARE_ENABLE_FAT=y" >> .config
         # exFAT：默认关闭
-        echo "CONFIG_FIRMWARE_ENABLE_EXFAT=n" >> .config
+        echo "CONFIG_FIRMWARE_ENABLE_EXFAT=y" >> .config
         # EXT2：默认关闭
-        echo "CONFIG_FIRMWARE_ENABLE_EXT2=n" >> .config
+        echo "CONFIG_FIRMWARE_ENABLE_EXT2=y" >> .config
         # EXT3：默认关闭
-        echo "CONFIG_FIRMWARE_ENABLE_EXT3=n" >> .config
+        echo "CONFIG_FIRMWARE_ENABLE_EXT3=y" >> .config
         # EXT4：默认关闭
-        echo "CONFIG_FIRMWARE_ENABLE_EXT4=n" >> .config
+        echo "CONFIG_FIRMWARE_ENABLE_EXT4=y" >> .config
         # XFS：默认关闭
         echo "CONFIG_FIRMWARE_ENABLE_XFS=n" >> .config
         # FUSE：默认关闭
-        echo "CONFIG_FIRMWARE_ENABLE_FUSE=n" >> .config
+        echo "CONFIG_FIRMWARE_ENABLE_FUSE=y" >> .config
         # SWAP：默认关闭
         echo "CONFIG_FIRMWARE_ENABLE_SWAP=n" >> .config
         # NTFS-3G：默认关闭
