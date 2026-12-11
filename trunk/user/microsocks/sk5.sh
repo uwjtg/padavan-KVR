@@ -39,10 +39,11 @@ case "$1" in
 	start)
 		[ "$ENABLE" = "1" ] || exit 0
 		[ -x "$BIN" ] || exit 0
-		if pidof microsocks >/dev/null 2>&1; then
-			exit 0
+		if ! pidof microsocks >/dev/null 2>&1; then
+			"$BIN" -i 0.0.0.0 -p "$PORT" >"$LOG" 2>&1 &
+			sleep 1
 		fi
-		"$BIN" -i 0.0.0.0 -p "$PORT" >"$LOG" 2>&1 &
+		# 进程已存在时也要重加规则（防火墙重建后规则会丢）
 		allow_proxy_clients
 		logger -t "SK5服务器" "microsocks 已启动，端口 $PORT（放行所有非 WAN，禁止 WAN）"
 		;;

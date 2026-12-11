@@ -16,7 +16,7 @@ CMD="$(nvram get cloudflared_cmd)"
 # CF 隧道给路由器 Web 管理页面使用；未指定命令时默认指向本机 Web 服务
 webport="$(nvram get http_lanport 2>/dev/null)"
 [ -z "$webport" ] && webport=80
-[ -z "$CMD" ] && CMD="tunnel --url http://127.0.0.1:$webport"
+[ -z "$CMD" ] && CMD="tunnel --url http://127.0.0.1:$webport --logfile /tmp/cloudflared.log"
 scriptfilepath=$(cd "$(dirname "$0")"; pwd)/$(basename "$0")
 cloudflared_renum=`nvram get cloudflared_renum`
 
@@ -135,6 +135,7 @@ cf_keep() {
 
 start_cf() {
 	cf_enable=$(nvram get cloudflared_enable)
+	[ -z "$cf_enable" ] && cf_enable=1
 	[ "$cf_enable" = "1" ] || exit 1
 	logger -t "【cloudflared】" "正在启动cloudflared"
 	sed -Ei '/【cloudflared】|^$/d' /tmp/script/_opt_script_check

@@ -22,6 +22,13 @@
 <script type="text/javascript" src="/popup.js"></script>
 <script type="text/javascript" src="/help.js"></script>
 <script type="text/javascript" src="/help_b.js"></script>
+<style>
+	.vnt2-sec { background:#e6e6e6 !important; color:#222 !important; text-align:left !important; font-weight:700; }
+	.vnt2-pane { display:none; }
+	.vnt2-pane.active { display:block; }
+	.vnt2-tabs > li > a { cursor:pointer; }
+	.vnt2-hint { color:#888; font-weight:400; }
+</style>
 <script>
 var $j = jQuery.noConflict();
 <% login_state_hook(); %>
@@ -29,37 +36,44 @@ $j(document).ready(function() {
 	init_itoggle('vnt2_enable');
 });
 var VNT2_FIELDS = [
+	{key:'subscription', type:'str'},
+	{key:'config_name', type:'str'},
 	{key:'network_code', type:'str'},
-	{key:'server', type:'arr', hint:'每行一个，如 quic://1.2.3.4:29872'},
+	{key:'server', type:'arr'},
 	{key:'peer_address', type:'arr'},
+	{key:'turn', type:'arr'},
 	{key:'ip', type:'str'},
 	{key:'password', type:'str'},
-
 	{key:'device_name', type:'str'},
 	{key:'device_id', type:'str'},
 	{key:'tun_name', type:'str'},
-	{key:'outbound_interface', type:'str'},
+	{key:'device_mode', type:'str'},
 	{key:'mtu', type:'num'},
-	{key:'ctrl_port', type:'num'},
-	{key:'output', type:'arr', hint:'上报给其他节点的网段，每行一个；0.0.0.0/0 表示全部'},
-	{key:'input', type:'arr', hint:'访问远端网段，每行一个：网段,对端虚拟IP'},
-	{key:'subnet_mapping', type:'arr'},
-	{key:'dns', type:'arr'},
+	{key:'outbound_interface', type:'str'},
+	{key:'cert_mode', type:'str'},
+	{key:'fingerprint', type:'str'},
+	{key:'punch_model', type:'arr'},
 	{key:'udp_stun', type:'arr'},
 	{key:'tcp_stun', type:'arr'},
-	{key:'tunnel_addr', type:'arr'},
-	{key:'port_mapping', type:'arr'},
-	{key:'device_mode', type:'str'},
-	{key:'cert_mode', type:'str'},
-	{key:'auto_sync_subnet', type:'bool'},
-	{key:'no_nat', type:'bool'},
-	{key:'no_punch', type:'bool'},
 	{key:'compress', type:'bool'},
 	{key:'fec', type:'bool'},
+	{key:'rtx', type:'bool'},
 	{key:'no_broadcast', type:'bool'},
+	{key:'input', type:'arr'},
+	{key:'output', type:'arr'},
+	{key:'subnet_mapping', type:'arr'},
+	{key:'auto_sync_subnet', type:'bool'},
+	{key:'no_nat', type:'bool'},
+	{key:'port_mapping', type:'arr'},
 	{key:'allow_mapping', type:'bool'},
 	{key:'allow_reverse_proxy', type:'bool'},
-	{key:'rtx', type:'bool'}
+	{key:'dns', type:'arr'},
+	{key:'tunnel_addr', type:'arr'},
+	{key:'ctrl_port', type:'num'},
+	{key:'allow_ikev2', type:'bool'},
+	{key:'allow_wireguard', type:'bool'},
+	{key:'event_script', type:'str'},
+	{key:'no_punch', type:'bool'}
 ];
 
 function vnt2_toml_get(key, type){
@@ -139,31 +153,43 @@ function vnt2_gen_toml(){
 		var v;
 		if(f.type === 'arr'){
 			v = el.value.split('\n').map(function(s){return s.trim();}).filter(Boolean);
-			if(v.length === 0) continue;  /* 空数组保留原 TOML，不用空列表覆盖 */
+			if(v.length === 0) continue;
 		}
-		else if(f.type === 'bool'){
-			v = el.checked;
-		}
+		else if(f.type === 'bool'){ v = el.checked; }
 		else {
 			v = el.value.trim();
-			if(v === '') continue;       /* 空字符串保留原 TOML */
+			if(v === '') continue;
 		}
 		vnt2_toml_set(f.key, f.type, v);
 	}
 }
- function initial(){
- 	show_banner(2);
- 	show_menu(5, 36, 0);
- 	showmenu();
- 	show_footer();
+
+function vnt2_tab(id){
+	$j('.vnt2-pane').removeClass('active');
+	$j('#' + id).addClass('active');
+	$j('.vnt2-tabs > li').removeClass('active');
+	$j('.vnt2-tabs > li[data-pane="' + id + '"]').addClass('active');
+	try { sessionStorage.setItem('vnt2_tab', id); } catch(e) {}
+}
+
+function initial(){
+	show_banner(2);
+	show_menu(5, 36, 0);
+	showmenu();
+	show_footer();
 	vnt2_fill_form();
- 	if (!login_safe())
- 		textarea_scripts_enabled(0);
- 	if (!document.form['scripts.vnt2.toml'].value)
- 		document.form['scripts.vnt2.toml'].value = '';
- 	trim_area('ta_log', 40000);
- 	auto_restart_if_needed();
- }
+	if (!login_safe())
+		textarea_scripts_enabled(0);
+	if (!document.form['scripts.vnt2.toml'].value)
+		document.form['scripts.vnt2.toml'].value = '';
+	trim_area('ta_log', 40000);
+	trim_area('ta_weblog', 40000);
+	auto_restart_if_needed();
+	try {
+		var t = sessionStorage.getItem('vnt2_tab');
+		if (t) vnt2_tab(t);
+	} catch(e) {}
+}
 
 function showmenu(){
 	showhide_div('vntlink', found_app_vntcli());
@@ -186,6 +212,7 @@ function changeVnt2RunMode(){
 	if(cli) cli.disabled = (mode === 'web');
 	if(web) web.disabled = (mode !== 'web');
 }
+
 function applyRule(){
 	try { sessionStorage.setItem('vnt2_need_restart', '1'); } catch (e) {}
 	vnt2_gen_toml();
@@ -211,8 +238,6 @@ function button_restartvnt2(){
 }
 
 function button_updatevnt2(){
-	document.form.action_mode.value = " Updatevnt2 ";
-	showLoading();
 	$j.post('/apply.cgi', { 'action_mode': ' Updatevnt2 ' });
 	setTimeout(function(){ location.reload(); }, 15000);
 }
@@ -252,7 +277,6 @@ function done_validating(action){
 	<input type="hidden" name="next_page" value="">
 	<input type="hidden" name="next_host" value="">
 	<input type="hidden" name="sid_list" value="VNT2CLI;">
-	<input type="hidden" name="vnt2_run_mode" value="<% nvram_get_x("", "vnt2_run_mode"); %>">
 	<input type="hidden" name="group_id" value="">
 	<input type="hidden" name="action_mode" value="">
 	<input type="hidden" name="action_script" value="">
@@ -280,11 +304,6 @@ function done_validating(action){
 							</div>
 							<div class="row-fluid">
 							<div id="tabMenu" class="submenuBlock"></div>
-							<div class="alert alert-info" style="margin: 10px;">
-							<p>VNT2 是 VNT 2.x 的组网客户端（vnt2_cli），与 1.x 的配置、参数不兼容。<br>
-							这里直接编辑 TOML 配置文件（相当于 <code>vnt2_cli --conf /etc/storage/vnt2.toml</code>），应用后会自动重启进程。<br>
-							最少需要 <code>network_code</code>、<code>server</code> 两项，示例见下方配置框。</p>
-							</div>
 
 							<table width="100%" align="center" cellpadding="4" cellspacing="0" class="table">
 								<tr>
@@ -296,8 +315,8 @@ function done_validating(action){
 										</div>
 										</div>
 										<div style="position: absolute; margin-left: -10000px;">
-											<input type="radio" value="1" name="vnt2_enable" id="vnt2_enable_1" class="input" value="1" <% nvram_match_x("", "vnt2_enable", "1", "checked"); %> /><#checkbox_Yes#>
-											<input type="radio" value="0" name="vnt2_enable" id="vnt2_enable_0" class="input" value="0" <% nvram_match_x("", "vnt2_enable", "0", "checked"); %> /><#checkbox_No#>
+											<input type="radio" value="1" name="vnt2_enable" id="vnt2_enable_1" class="input" <% nvram_match_x("", "vnt2_enable", "1", "checked"); %> /><#checkbox_Yes#>
+											<input type="radio" value="0" name="vnt2_enable" id="vnt2_enable_0" class="input" <% nvram_match_x("", "vnt2_enable", "0", "checked"); %> /><#checkbox_No#>
 										</div>
 									</td>
 									<td style="border-top: 0 none;">
@@ -307,98 +326,165 @@ function done_validating(action){
 								</tr>
 								<tr>
 									<th style="border-top: 0 none;">当前版本</th>
-									<td colspan="2" style="border-top: 0 none;"><% nvram_get_x("","vnt2_ver"); %>&nbsp;<span style="color:#888;">（程序会自动下载到 /etc/storage/bin/vnt2，也可在固件中预置）</span></td>
-								</tr>
-								<tr><th colspan="3" style="border-top:0 none;background:#e6e6e6;color:#333;">基础设置（填写后点“应用”自动生成 TOML）</th></tr>
-								<tr><th>组网名称 (network_code)</th><td colspan="2"><input type="text" class="input-xlarge" name="v2_network_code" /></td></tr>
-								<tr><th>服务器地址（每行一个）<br><small>如 quic://1.2.3.4:29872 或 vnts2.example.com:29872</small></th><td colspan="2"><textarea rows="2" class="span12" name="v2_server"></textarea></td></tr>
-								<tr><th>虚拟 IP (ip)<br><small>多服务器时必须指定；单服务器可留空由服务端分配</small></th><td colspan="2"><input type="text" class="input-xlarge" name="v2_ip" placeholder="20.26.0.2/24" /></td></tr>
-								<tr><th>加密密码 (password)</th><td colspan="2"><input type="text" class="input-xlarge" name="v2_password" /></td></tr>
-								<tr><th colspan="3" style="background:#e6e6e6;color:#333;">网卡与设备</th></tr>
-								<tr><th>虚拟网卡名</th><td colspan="2"><input type="text" class="input-xlarge" name="v2_tun_name" placeholder="vnt2-tun" /></td></tr>
-								<tr><th>设备名称</th><td colspan="2"><input type="text" class="input-xlarge" name="v2_device_name" /></td></tr>
-								<tr><th>设备 ID<br><small>留空自动生成</small></th><td colspan="2"><input type="text" class="input-xlarge" name="v2_device_id" /></td></tr>
-								<tr><th>网卡模式</th><td colspan="2"><select name="v2_device_mode" class="input-xlarge"><option value="">默认(tun)</option><option value="tun">tun</option><option value="tap">tap</option><option value="no">no</option></select></td></tr>
-								<tr><th>MTU</th><td colspan="2"><input type="text" class="input-small" name="v2_mtu" placeholder="1380" /></td></tr>
-								<tr><th>出口网卡名<br><small>AP 模式留空，避免绑定失败</small></th><td colspan="2"><input type="text" class="input-xlarge" name="v2_outbound_interface" /></td></tr>
-								<tr><th colspan="3" style="background:#e6e6e6;color:#333;">子网路由（点对网）</th></tr>
-								<tr><th>上报网段 (output)<br><small>本机网段发布给其他节点；0.0.0.0/0 表示全部</small></th><td colspan="2"><textarea rows="2" class="span12" name="v2_output" placeholder="192.168.2.0/24"></textarea></td></tr>
-								<tr><th>访问远端网段 (input)<br><small>格式：网段,对端虚拟IP</small></th><td colspan="2"><textarea rows="2" class="span12" name="v2_input" placeholder="192.168.3.0/24,20.26.0.3"></textarea></td></tr>
-								<tr><th>网段映射 (subnet_mapping)<br><small>格式：映射网段,真实网段</small></th><td colspan="2"><textarea rows="2" class="span12" name="v2_subnet_mapping"></textarea></td></tr>
-								<tr><th>自动同步节点子网</th><td colspan="2"><input type="checkbox" name="v2_auto_sync_subnet" value="1" /></td></tr>
-								<tr><th>关闭内置 NAT<br><small>勾选后需自行配置防火墙转发</small></th><td colspan="2"><input type="checkbox" name="v2_no_nat" value="1" /></td></tr>
-								<tr><th colspan="3" style="background:#e6e6e6;color:#333;">传输与高级</th></tr>
-								<tr><th>直连节点 (peer_address)<br><small>每行一个</small></th><td colspan="2"><textarea rows="2" class="span12" name="v2_peer_address"></textarea></td></tr>
-								<tr><th>关闭 P2P 打洞</th><td><input type="checkbox" name="v2_no_punch" value="1" /></td></tr>
-								<tr><th>压缩 (LZ4)</th><td><input type="checkbox" name="v2_compress" value="1" /></td></tr>
-								<tr><th>FEC 前向纠错</th><td><input type="checkbox" name="v2_fec" value="1" /></td></tr>
-								<tr><th>QUIC 优化传输</th><td><input type="checkbox" name="v2_rtx" value="1" /></td></tr>
-								<tr><th>隧道 DNS<br><small>每行一个，仅 IPv4</small></th><td colspan="2"><textarea rows="2" class="span12" name="v2_dns"></textarea></td></tr>
-								<tr><th>STUN 服务器 (UDP)<br><small>每行一个</small></th><td colspan="2"><textarea rows="2" class="span12" name="v2_udp_stun"></textarea></td></tr>
-								<tr><th>STUN 服务器 (TCP)<br><small>每行一个</small></th><td colspan="2"><textarea rows="2" class="span12" name="v2_tcp_stun"></textarea></td></tr>
-								<tr><th>控制端口 (ctrl_port)</th><td colspan="2"><input type="text" class="input-small" name="v2_ctrl_port" placeholder="11233" /></td></tr>
-								<tr><th>证书校验<br><small>skip / standard</small></th><td colspan="2"><input type="text" class="input-xlarge" name="v2_cert_mode" placeholder="skip" /></td></tr>
-								<tr><th>端口映射<br><small>每行一个：tcp://0.0.0.0:8080-20.26.0.3-192.168.3.10:80</small></th><td colspan="2"><textarea rows="2" class="span12" name="v2_port_mapping"></textarea></td></tr>
-								<tr><th>允许作为端口映射出口</th><td><input type="checkbox" name="v2_allow_mapping" value="1" /></td></tr>
-								<tr><th>允许服务端反代</th><td><input type="checkbox" name="v2_allow_reverse_proxy" value="1" /></td></tr>
-								<tr><th>关闭广播/组播转发</th><td><input type="checkbox" name="v2_no_broadcast" value="1" /></td></tr>
-								<tr><th colspan="3" style="background:#e6e6e6;color:#333;">TOML 原文（高级；手动改动会覆盖上方表单）</th></tr>
-								<tr>
-									<td colspan="3" style="border-top: 0 none;">
-										<i class="icon-hand-right"></i> <a href="javascript:spoiler_toggle('scripts.vnt2')"><span>点此编辑 /etc/storage/vnt2.toml 配置文件</span></a>
-										<div id="scripts.vnt2" style="display:none;">
-											<textarea rows="16" wrap="off" spellcheck="false" maxlength="209715" class="span12" name="scripts.vnt2.toml" style="font-family:'Courier New'; font-size:12px; height: 260px;"><% nvram_dump("scripts.vnt2.toml",""); %></textarea>
-											<div><span style="color:#ff8100;">示例：</span><pre style="font-size:12px;">network_code = "123456"
-server = ["vnt2.rustvnt.com:29872"]
-
-# 同一虚拟网络的所有设备必须一致；不是 Web token
-password = ""
-
-device_mode = "tun"          # tun / tap / no
-device_name = "r3g"
-tun_name = "vnt2-tun"        # 路由器上建议固定，防火墙规则按此名称放行
-ip = "10.26.0.2"             # 可留空由服务端分配
-
-# 需要把路由器下面的网段带到虚拟网络时（R3G 本身当出口）：
-# output = ["192.168.2.0/24"]
-# 需要访问其它节点下面的网段时：
-# input = ["192.168.3.0/24,10.26.0.3"]
-# 端口映射：
-# port_mapping = ["tcp://0.0.0.0:8080-10.26.0.3-192.168.3.10:80"]
-
-compress = false
-fec = false
-no_punch = false
-</pre></div>
-										</div>
-									</td>
-								</tr>
-								<tr><th colspan="3" style="background:#e6e6e6;color:#333;">运行模式与版本（CLI/Web 互斥）</th></tr>
-								<tr><th>运行模式</th><td colspan="2"><select name="vnt2_run_mode" class="input-medium" onChange="changeVnt2RunMode();"><option value="cli" <% nvram_match_x("","vnt2_run_mode", "cli","selected"); %>>CLI 客户端（组网）</option><option value="web" <% nvram_match_x("","vnt2_run_mode", "web","selected"); %>>Web 管理（vnt2_web）</option></select><span style="color:#888;">先选模式，再启用；CLI/Web 互斥</span></td></tr>
-								<tr><th>Web 版本</th><td colspan="2"><select name="vnt2_web_variant" class="input-medium"><option value="mini" <% nvram_match_x("", "vnt2_web_variant", "mini", "selected"); %>>Mini 版（内置/可升级）</option><option value="full" <% nvram_match_x("", "vnt2_web_variant", "full", "selected"); %>>完整版（按需下载）</option></select></td></tr>
-								<tr><th>Web 监听端口</th><td colspan="2"><input type="text" class="input-small" name="vnt2_web_port" value="<% nvram_get_x("","vnt2_web_port"); %>" /> 默认 19099</td></tr>
-								<tr><th>Web 访问令牌</th><td colspan="2"><input type="text" class="input-xlarge" name="vnt2_web_token" value="<% nvram_get_x("","vnt2_web_token"); %>" /></td></tr>
-								<tr><th>Web 管理</th><td colspan="2"><input class="btn btn-success" type="button" value="启动/重启 Web" onclick="$j.post('/apply.cgi', { 'action_mode': ' Restartvnt2web ' }); setTimeout(function(){location.reload();},6000);" /> <input class="btn btn-danger" type="button" value="停止 Web" onclick="$j.post('/apply.cgi', { 'action_mode': ' Stopvnt2web ' }); setTimeout(function(){location.reload();},4000);" /> <input class="btn" type="button" value="Web 状态" onclick="$j.post('/apply.cgi', { 'action_mode': ' CMDvnt2webinfo ' }); setTimeout(function(){location.reload();},3500);" /> <input class="btn btn-primary" type="button" value="打开 VNT2 Web" onclick="window.open('/tmp/vnt2_web.url','_blank');" /></td></tr>
-								<tr><th>版本参数说明</th><td colspan="2"><textarea rows="6" readonly="readonly" class="span12" style="font-family:'Courier New';font-size:12px;"><% nvram_dump("vnt2_web_cmd.log",""); %></textarea><br><span style="color:#888;">启动参数：vnt2_web_mini/full --addr 0.0.0.0:19099 --token a147258369 --conf /etc/storage/vnt2.toml；当前版本 mini/full 参数相同，后续以各自 --help 输出为准。</span></td></tr>
-								<tr><th>CF Web 备用入口</th><td colspan="2"><span style="color:#888;">当前短码：<% nvram_dump("vnt_cf_code",""); %>　当前 URL：<% nvram_dump("vnt_cf_url",""); %></span><br><input class="btn" type="button" value="从日志同步" onclick="$j.post('/apply.cgi', { 'action_mode': ' VNTCFsync ' }); setTimeout(function(){location.reload();},5000);" /> <input class="btn" type="button" value="应用到设备 ID" onclick="$j.post('/apply.cgi', { 'action_mode': ' VNTCFapply ' }); setTimeout(function(){location.reload();},3000);" /> <input class="btn" type="button" value="短码解码" onclick="$j.post('/apply.cgi', { 'action_mode': ' VNTCFdecode ' }); setTimeout(function(){location.reload();},3000);" /> <input class="btn btn-danger" type="button" value="清空映射" onclick="$j.post('/apply.cgi', { 'action_mode': ' ClearVNTCFLog ' }); setTimeout(function(){location.reload();},3000);" /><br><textarea rows="4" readonly="readonly" class="span12" style="font-family:'Courier New';font-size:12px;"><% nvram_dump("vnt_cf_cmd.log",""); %></textarea><br><span style="color:#888;">短码只作为 VNT1/VNT2 设备 ID，真实 URL 保存在 /etc/storage/vnt_cf_registry.tsv。</span></td></tr>
-								<tr>
-									<td colspan="3" style="border-top: 0 none;">
-										<br />
-										<center><input class="btn btn-primary" style="width: 219px" type="button" value="<#CTL_apply#>" onclick="applyRule()" /></center>
-									</td>
+									<td colspan="2" style="border-top: 0 none;"><% nvram_get_x("","vnt2_ver"); %>&nbsp;<span class="vnt2-hint">（内置 mini 版；更新程序会写入 /etc/storage/bin/vnt2）</span></td>
 								</tr>
 							</table>
 
-							<div class="alert" style="margin: 10px;">
-								<b>运行状态</b>
-								<a class="btn btn-small" href="javascript:button_vnt2info()">获取状态 (vnt2_ctrl info)</a>
-								<a class="btn btn-small" href="javascript:clear_vnt2info()">清空</a>
-								<textarea rows="10" readonly="readonly" wrap="off" class="span12" style="font-family:'Courier New'; font-size:12px;" name="sta" id="sta"><% nvram_dump("vnt2_cmd.log",""); %></textarea>
+							<ul class="nav nav-tabs vnt2-tabs">
+								<li class="active" data-pane="pane-basic"><a onclick="vnt2_tab('pane-basic')">基本设置</a></li>
+								<li data-pane="pane-adv"><a onclick="vnt2_tab('pane-adv')">高级设置</a></li>
+								<li data-pane="pane-status"><a onclick="vnt2_tab('pane-status')">运行状态</a></li>
+								<li data-pane="pane-log"><a onclick="vnt2_tab('pane-log')">运行日志</a></li>
+								<li data-pane="pane-help"><a onclick="vnt2_tab('pane-help')">帮助说明</a></li>
+							</ul>
+
+							<!-- ================= 基本设置 ================= -->
+							<div id="pane-basic" class="vnt2-pane active">
+							<table width="100%" align="center" cellpadding="4" cellspacing="0" class="table">
+								<tr><th colspan="2" class="vnt2-sec">运行模式与版本（先选择，再启用）</th></tr>
+								<tr><th width="30%">运行模式</th><td>
+									<select name="vnt2_run_mode" class="input-medium" onChange="changeVnt2RunMode();">
+										<option value="cli" <% nvram_match_x("","vnt2_run_mode", "cli","selected"); %>>CLI 客户端（组网）</option>
+										<option value="web" <% nvram_match_x("","vnt2_run_mode", "web","selected"); %>>Web 管理（vnt2_web）</option>
+									</select>
+									<span class="vnt2-hint">CLI/Web 互斥</span>
+								</td></tr>
+								<tr><th>CLI 版本</th><td>
+									<select name="vnt2_cli_variant" class="input-medium">
+										<option value="mini" <% nvram_match_x("","vnt2_cli_variant", "mini","selected"); %>>Mini 版（内置）</option>
+										<option value="full" <% nvram_match_x("","vnt2_cli_variant", "full","selected"); %>>完整版（按需下载）</option>
+									</select>
+								</td></tr>
+								<tr><th>Web 版本</th><td>
+									<select name="vnt2_web_variant" class="input-medium">
+										<option value="mini" <% nvram_match_x("","vnt2_web_variant", "mini","selected"); %>>Mini 版（内置）</option>
+										<option value="full" <% nvram_match_x("","vnt2_web_variant", "full","selected"); %>>完整版（按需下载）</option>
+									</select>
+								</td></tr>
+								<tr><th>Web 监听端口</th><td><input type="text" class="input-small" name="vnt2_web_port" value="<% nvram_get_x("","vnt2_web_port"); %>" /> 默认 19099</td></tr>
+								<tr><th>Web 访问令牌</th><td><input type="text" class="input-xlarge" name="vnt2_web_token" value="<% nvram_get_x("","vnt2_web_token"); %>" /></td></tr>
+
+								<tr><th colspan="2" class="vnt2-sec">订阅与网络标识</th></tr>
+								<tr><th>订阅链接 subscription</th><td><input type="text" class="span12" name="v2_subscription" placeholder="vnt2://join/2/..." /></td></tr>
+								<tr><th>配置名称 config_name</th><td><input type="text" class="input-xlarge" name="v2_config_name" /></td></tr>
+								<tr><th>组网名称 * network_code</th><td><input type="text" class="input-xlarge" name="v2_network_code" /></td></tr>
+
+								<tr><th colspan="2" class="vnt2-sec">服务器与直连节点</th></tr>
+								<tr><th>服务器地址 * server<br><small>每行一个，如 quic://1.2.3.4:29872</small></th><td><textarea rows="2" class="span12" name="v2_server"></textarea></td></tr>
+								<tr><th>直连节点 peer_address<br><small>每行一个</small></th><td><textarea rows="2" class="span12" name="v2_peer_address"></textarea></td></tr>
+								<tr><th>指定中转 turn<br><small>每行一条：目标,中转虚拟IP</small></th><td><textarea rows="2" class="span12" name="v2_turn"></textarea></td></tr>
+
+								<tr><th colspan="2" class="vnt2-sec">本机虚拟 IP 与网卡</th></tr>
+								<tr><th>虚拟 IP ip<br><small>CIDR；纯 IP 默认 /24</small></th><td><input type="text" class="input-xlarge" name="v2_ip" placeholder="20.26.0.2/24" /></td></tr>
+								<tr><th>设备名称 device_name</th><td><input type="text" class="input-xlarge" name="v2_device_name" /></td></tr>
+								<tr><th>设备 ID device_id<br><small>留空自动生成</small></th><td><input type="text" class="input-xlarge" name="v2_device_id" /></td></tr>
+								<tr><th>虚拟网卡名 tun_name</th><td><input type="text" class="input-xlarge" name="v2_tun_name" placeholder="vnt2-tun" /></td></tr>
+								<tr><th>网卡模式 device_mode</th><td><select name="v2_device_mode" class="input-xlarge"><option value="">默认(tun)</option><option value="tun">tun</option><option value="tap">tap</option><option value="no">no</option></select></td></tr>
+								<tr><th>MTU mtu</th><td><input type="text" class="input-small" name="v2_mtu" placeholder="1380" /></td></tr>
+
+								<tr><th colspan="2" class="vnt2-sec">安全 / 加密</th></tr>
+								<tr><th>组网密码 password</th><td><input type="text" class="input-xlarge" name="v2_password" /></td></tr>
+								<tr><th>证书校验 cert_mode<br><small>skip / standard</small></th><td><input type="text" class="input-xlarge" name="v2_cert_mode" placeholder="skip" /></td></tr>
+								<tr><th>证书指纹 fingerprint<br><small>仅 finger 模式</small></th><td><input type="text" class="input-xlarge" name="v2_fingerprint" /></td></tr>
+							</table>
+							<center><input class="btn btn-primary" style="width: 219px" type="button" value="<#CTL_apply#>" onclick="applyRule()" /></center>
 							</div>
 
-							<div class="alert" style="margin: 10px;">
-								<b>运行日志 /tmp/vnt2.log（最多显示末尾 40000 字符）</b>
-								<textarea rows="10" readonly="readonly" wrap="off" class="span12" style="font-family:'Courier New'; font-size:12px;" id="ta_log"><% nvram_dump("vnt2.log",""); %></textarea>
+							<!-- ================= 高级设置 ================= -->
+							<div id="pane-adv" class="vnt2-pane">
+							<table width="100%" align="center" cellpadding="4" cellspacing="0" class="table">
+								<tr><th colspan="2" class="vnt2-sec">P2P 打洞控制</th></tr>
+								<tr><th width="30%">打洞模式 punch_model<br><small>每行一条：目标,IPv4Udp/IPv4Tcp</small></th><td><textarea rows="2" class="span12" name="v2_punch_model"></textarea></td></tr>
+								<tr><th>UDP STUN udp_stun<br><small>每行一个</small></th><td><textarea rows="2" class="span12" name="v2_udp_stun"></textarea></td></tr>
+								<tr><th>TCP STUN tcp_stun<br><small>每行一个</small></th><td><textarea rows="2" class="span12" name="v2_tcp_stun"></textarea></td></tr>
+								<tr><th>关闭 P2P 打洞 no_punch</th><td><input type="checkbox" name="v2_no_punch" value="1" /></td></tr>
+
+								<tr><th colspan="2" class="vnt2-sec">传输优化</th></tr>
+								<tr><th>压缩 (LZ4) compress</th><td><input type="checkbox" name="v2_compress" value="1" /></td></tr>
+								<tr><th>FEC 前向纠错 fec</th><td><input type="checkbox" name="v2_fec" value="1" /></td></tr>
+								<tr><th>QUIC 优化传输 rtx</th><td><input type="checkbox" name="v2_rtx" value="1" /></td></tr>
+								<tr><th>关闭广播/组播 no_broadcast</th><td><input type="checkbox" name="v2_no_broadcast" value="1" /></td></tr>
+
+								<tr><th colspan="2" class="vnt2-sec">点对网 / 路由</th></tr>
+								<tr><th>访问远端网段 input<br><small>每行：目标CIDR,出口虚拟IP</small></th><td><textarea rows="2" class="span12" name="v2_input" placeholder="192.168.3.0/24,20.26.0.3"></textarea></td></tr>
+								<tr><th>上报网段 output<br><small>0.0.0.0/0 表示全部</small></th><td><textarea rows="2" class="span12" name="v2_output" placeholder="192.168.2.0/24"></textarea></td></tr>
+								<tr><th>网段映射 subnet_mapping<br><small>每行：映射CIDR,真实CIDR</small></th><td><textarea rows="2" class="span12" name="v2_subnet_mapping"></textarea></td></tr>
+								<tr><th>自动同步节点子网 auto_sync_subnet</th><td><input type="checkbox" name="v2_auto_sync_subnet" value="1" /></td></tr>
+								<tr><th>关闭内置 NAT no_nat</th><td><input type="checkbox" name="v2_no_nat" value="1" /></td></tr>
+
+								<tr><th colspan="2" class="vnt2-sec">端口映射 / 无网卡模式</th></tr>
+								<tr><th>端口映射 port_mapping<br><small>每行：tcp://0.0.0.0:8080-20.26.0.3-192.168.3.10:80</small></th><td><textarea rows="2" class="span12" name="v2_port_mapping"></textarea></td></tr>
+								<tr><th>允许作为映射出口 allow_mapping</th><td><input type="checkbox" name="v2_allow_mapping" value="1" /></td></tr>
+								<tr><th>允许服务端反代 allow_reverse_proxy</th><td><input type="checkbox" name="v2_allow_reverse_proxy" value="1" /></td></tr>
+
+								<tr><th colspan="2" class="vnt2-sec">出口网卡 / DNS / 本地监听</th></tr>
+								<tr><th>出口网卡 outbound_interface<br><small>AP 模式留空</small></th><td><input type="text" class="input-xlarge" name="v2_outbound_interface" /></td></tr>
+								<tr><th>网卡 DNS dns<br><small>每行一个 IPv4</small></th><td><textarea rows="2" class="span12" name="v2_dns"></textarea></td></tr>
+								<tr><th>隧道监听地址 tunnel_addr<br><small>每行一个 ip:port</small></th><td><textarea rows="2" class="span12" name="v2_tunnel_addr"></textarea></td></tr>
+								<tr><th>控制端口 ctrl_port</th><td><input type="text" class="input-small" name="v2_ctrl_port" placeholder="11233" /></td></tr>
+
+								<tr><th colspan="2" class="vnt2-sec">互通与服务信任</th></tr>
+								<tr><th>允许 IKEv2 客户端 allow_ikev2</th><td><input type="checkbox" name="v2_allow_ikev2" value="1" /></td></tr>
+								<tr><th>允许 WireGuard 客户端 allow_wireguard</th><td><input type="checkbox" name="v2_allow_wireguard" value="1" /></td></tr>
+								<tr><th>事件脚本 event_script</th><td><input type="text" class="span12" name="v2_event_script" /></td></tr>
+
+								<tr><th colspan="2" class="vnt2-sec">TOML 原文（高级；手动改动会覆盖上方表单）</th></tr>
+								<tr><td colspan="2">
+									<a href="javascript:spoiler_toggle('scripts.vnt2')"><span>点此编辑 /etc/storage/vnt2.toml</span></a>
+									<div id="scripts.vnt2" style="display:none;">
+										<textarea rows="16" wrap="off" spellcheck="false" maxlength="209715" class="span12" name="scripts.vnt2.toml" style="font-family:'Courier New'; font-size:12px; height:260px;"><% nvram_dump("scripts.vnt2.toml",""); %></textarea>
+									</div>
+								</td></tr>
+							</table>
+							<center><input class="btn btn-primary" style="width: 219px" type="button" value="<#CTL_apply#>" onclick="applyRule()" /></center>
+							</div>
+
+							<!-- ================= 运行状态 ================= -->
+							<div id="pane-status" class="vnt2-pane">
+								<div class="alert" style="margin: 10px;">
+									<b>进程状态</b>
+									<a class="btn btn-small" href="javascript:button_vnt2info()">获取状态 (vnt2_ctrl info)</a>
+									<a class="btn btn-small" href="javascript:clear_vnt2info()">清空</a>
+									<textarea rows="10" readonly="readonly" wrap="off" class="span12" style="font-family:'Courier New'; font-size:12px;" name="sta" id="sta"><% nvram_dump("vnt2_cmd.log",""); %></textarea>
+								</div>
+								<div class="alert" style="margin: 10px;">
+									<b>Web 管理</b>
+									<input class="btn btn-success" type="button" value="启动/重启 Web" onclick="$j.post('/apply.cgi', { 'action_mode': ' Restartvnt2web ' }); setTimeout(function(){location.reload();},6000);" />
+									<input class="btn btn-danger" type="button" value="停止 Web" onclick="$j.post('/apply.cgi', { 'action_mode': ' Stopvnt2web ' }); setTimeout(function(){location.reload();},4000);" />
+									<input class="btn" type="button" value="Web 状态" onclick="$j.post('/apply.cgi', { 'action_mode': ' CMDvnt2webinfo ' }); setTimeout(function(){location.reload();},3500);" />
+									<input class="btn btn-primary" type="button" value="打开 VNT2 Web" onclick="window.open('/tmp/vnt2_web.url','_blank');" />
+									<textarea rows="8" readonly="readonly" class="span12" style="font-family:'Courier New';font-size:12px;"><% nvram_dump("vnt2_web_cmd.log",""); %></textarea>
+								</div>
+								<div class="alert" style="margin: 10px;">
+									<b>CF Web 备用入口</b><br>
+									<span class="vnt2-hint">当前短码：<% nvram_dump("vnt_cf_code",""); %>　当前 URL：<% nvram_dump("vnt_cf_url",""); %></span><br>
+									<input class="btn" type="button" value="从日志同步" onclick="$j.post('/apply.cgi', { 'action_mode': ' VNTCFsync ' }); setTimeout(function(){location.reload();},5000);" />
+									<input class="btn" type="button" value="应用到设备 ID" onclick="$j.post('/apply.cgi', { 'action_mode': ' VNTCFapply ' }); setTimeout(function(){location.reload();},3000);" />
+									<input class="btn" type="button" value="短码解码" onclick="$j.post('/apply.cgi', { 'action_mode': ' VNTCFdecode ' }); setTimeout(function(){location.reload();},3000);" />
+									<input class="btn btn-danger" type="button" value="清空映射" onclick="$j.post('/apply.cgi', { 'action_mode': ' ClearVNTCFLog ' }); setTimeout(function(){location.reload();},1500);" />
+								</div>
+							</div>
+
+							<!-- ================= 运行日志 ================= -->
+							<div id="pane-log" class="vnt2-pane">
+								<div class="alert" style="margin: 10px;">
+									<b>CLI 日志 /tmp/vnt2.log（末尾 40000 字符）</b>
+									<textarea rows="12" readonly="readonly" wrap="off" class="span12" style="font-family:'Courier New'; font-size:12px;" id="ta_log"><% nvram_dump("vnt2.log",""); %></textarea>
+								</div>
+								<div class="alert" style="margin: 10px;">
+									<b>Web 日志 /tmp/vnt2_web.log</b>
+									<textarea rows="10" readonly="readonly" wrap="off" class="span12" style="font-family:'Courier New'; font-size:12px;" id="ta_weblog"><% nvram_dump("vnt2_web.log",""); %></textarea>
+								</div>
+							</div>
+
+							<!-- ================= 帮助说明 ================= -->
+							<div id="pane-help" class="vnt2-pane">
+								<div class="alert alert-info" style="margin: 10px;">
+									<p>VNT2 是 VNT 2.x 的组网客户端，与 1.x 的参数不兼容。配置写入 <code>/etc/storage/vnt2.toml</code>，点“应用”后自动重启进程。</p>
+									<p>最少需要 <code>network_code</code> 与 <code>server</code>；虚拟 IP 留空由服务端分配。CLI 与 Web 模式互斥。</p>
+									<p>CLI 版本建议 Mini（内置）；完整版与 Web 完整版按需下载到 <code>/etc/storage/bin/vnt2</code>。</p>
+									<p>运行状态页的“获取状态”会执行 <code>vnt2_ctrl info</code>；日志页只读显示当前日志。</p>
+								</div>
 							</div>
 
 							</div>
@@ -407,6 +493,7 @@ no_punch = false
 				</div>
 			</div>
 		</div>
+	</div>
 	</div>
 	</form>
 

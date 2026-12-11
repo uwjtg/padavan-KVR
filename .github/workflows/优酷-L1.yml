@@ -41,12 +41,12 @@ jobs:
         sh dl_toolchain.sh
         mkdir -p /opt/images/
         
-        ##### 修改内存空间和 storage空间：内置 VNT1/VNT2Mini/Cloudflared 后固件约18M，storage 取 32-18-1.2-0.3≈12M
-        ##### 计算得出 12*1024*1024=十进制 12582912  十六进制 0xC00000
-        sed -i 's/SIZ=0x80000/SIZ=0xC00000/g' /opt/rt-n56u/trunk/configs/boards/YK-L1/kernel-3.4.x.config
+        ##### 修改内存空间和 storage空间：内置 VNT1/VNT2Mini/WebMini/Ctrl/Cloudflared 后固件约19M，storage 取 32-19-1.2-0.3≈11M
+        ##### 计算得出 11*1024*1024=十进制 11534336  十六进制 0xB00000
+        sed -i 's/SIZ=0x80000/SIZ=0xB00000/g' /opt/rt-n56u/trunk/configs/boards/YK-L1/kernel-3.4.x.config
         sed -i 's/size_etc="6M"/size_etc="21M"/g' /opt/rt-n56u/trunk/user/scripts/dev_init.sh
         sed -i 's/size_tmp="24M"/size_tmp="30M"/g' /opt/rt-n56u/trunk/user/scripts/dev_init.sh
-        sed -i 's/mtd_part_size=65536/mtd_part_size=12582912/g' /opt/rt-n56u/trunk/user/scripts/mtd_storage.sh
+        sed -i 's/mtd_part_size=65536/mtd_part_size=11534336/g' /opt/rt-n56u/trunk/user/scripts/mtd_storage.sh
     - name: Build Firmware
       env:
         TNAME: YK-L1
@@ -432,9 +432,9 @@ jobs:
         # VNT2 Mini CLI：内置 vnt2_cli_mini，约1.5MB(UPX后)，小容量设备建议 n
         echo "CONFIG_FIRMWARE_INCLUDE_VNT2CLIMINI_BIN=y" >> .config
         # VNT2 控制工具：内置 vnt2_ctrl，约0.36MB，小容量设备建议 n
-        echo "CONFIG_FIRMWARE_INCLUDE_VNT2CTRL_BIN=n" >> .config
-        # VNT2 Web Mini：本次 Web 升级验证版关闭内置，避免 RootFS 超过当前分区；保留脚本与在线下载能力
-        echo "CONFIG_FIRMWARE_INCLUDE_VNT2WEBMINI_BIN=n" >> .config
+        echo "CONFIG_FIRMWARE_INCLUDE_VNT2CTRL_BIN=y" >> .config
+        # VNT2 Web Mini：内置，供 vnt2_run_mode=web 使用；未压缩，squashfs 后约 1.2MB
+        echo "CONFIG_FIRMWARE_INCLUDE_VNT2WEBMINI_BIN=y" >> .config
         # Cloudflared 二进制：用于路由器 Web 管理页面备用外网入口，验证版保持 n
         echo "CONFIG_FIRMWARE_INCLUDE_CLOUDFLARED_BIN=y" >> .config
         # VNTCF：CF 短码桥接工具，把 CF1 短码写入 VNT1/VNT2 设备 ID
@@ -512,7 +512,7 @@ jobs:
             esac
             if grep -q "$key=y" .config; then
               sudo unzip -o -j /tmp/vnt2.zip "$name" -d /tmp/vnt2bin
-              sudo upx -9 -q "/tmp/vnt2bin/$name" || true
+              # mipsel vnt2 二进制不要 UPX：实测 UPX 版连 --version 都挂起；未压缩版 squashfs 后更小
               sudo install -m 0755 "/tmp/vnt2bin/$name" "user/vnt2cli/bin/$name"
             fi
           done

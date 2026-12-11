@@ -11,23 +11,25 @@ log() { echo "$@"; }
 
 hex_to_base32hex() {
 	# 输入 32 位 hex，输出 8 位 base32hex（0-9A-V）
+	# 只用算术，避免 BusyBox awk 不支持 >> 和 & 导致语法错误
 	echo "$1" | awk 'BEGIN {
 		alphabet="0123456789ABCDEFGHIJKLMNOPQRSTUV"
+		pow[0]=1; pow[1]=2; pow[2]=4; pow[3]=8; pow[4]=16
 		getline s
 		gsub(/[^0-9a-fA-F]/,"",s)
-		bitpos=0; acc=0; out=""
+		acc=0; bits=0; out=""
 		for (i=1; i<=length(s); i++) {
 			c=tolower(substr(s,i,1))
 			v=index("0123456789abcdef", c)-1
 			if (v < 0) v=0
-			for (b=3; b>=0; b--) {
-				bit=(v >> b) & 1
-				acc=acc*2+bit
-				bitpos++
-				if (bitpos==5) {
-					out=out substr(alphabet, acc+1, 1)
-					bitpos=0; acc=0
-				}
+			acc=acc*16+v
+			bits=bits+4
+			while (bits>=5) {
+				bits=bits-5
+				d=pow[bits]
+				idx=int(acc/d)%32
+				out=out substr(alphabet, idx+1, 1)
+				acc=acc%d
 			}
 			if (length(out)>=8) break
 		}
@@ -45,8 +47,13 @@ gen_code() {
 		seed="${mac}|${product}|vntcf"
 	fi
 	h="$(printf '%s' "$seed" | md5sum 2>/dev/null | awk '{print $1}')"
-	[ -z "$h" ] && h="$(printf '%s' "$seed" | cksum | awk '{printf "%08x", $1}')"
-	printf 'CF1-%s\n' "$(hex_to_base32hex "$h")"
+	[ -n "$h" ] || { echo "无法计算设备哈希（md5sum 不可用）" >&2; return 1; }
+	code="$(hex_to_base32hex "$h")"
+	case "$code" in
+		[0-9A-V][0-9A-V][0-9A-V][0-9A-V][0-9A-V][0-9A-V][0-9A-V][0-9A-V]) ;;
+		*) echo "短码生成失败（哈希=${h}）" >&2; return 1 ;;
+	esac
+	printf 'CF1-%s\n' "$code"
 }
 
 ensure_reg() {

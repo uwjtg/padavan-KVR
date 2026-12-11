@@ -101,7 +101,7 @@ download_vnt2_files() {
 	url="https://github.com/$VNT2_REPO/releases/download/$tag/$VNT2_ASSET-$tag.zip"
 	for proxy in $VNT2_PROXYS; do
 		logg "下载 ${proxy}${url}"
-		curl -fLk --connect-timeout 10 -o "$zip" "${proxy}${url}" && break
+		curl -fLk --connect-timeout 10 --max-time 60 -o "$zip" "${proxy}${url}" && break
 		wget --no-check-certificate -T 10 -t 2 -O "$zip" "${proxy}${url}" && break
 		rm -f "$zip"
 	done
@@ -226,7 +226,7 @@ stop_vnt2() {
 		iptables -t nat -D POSTROUTING -o "$t" -j MASQUERADE 2>/dev/null
 	done
 	[ -z "$(pidof vnt2_cli vnt2_cli_mini 2>/dev/null)" ] && logg "已关闭"
-	exit 0
+	return 0
 }
 
 update_vnt2() {
