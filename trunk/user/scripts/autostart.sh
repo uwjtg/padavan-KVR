@@ -107,7 +107,7 @@ logger -t "自动启动" "正在启动VNT客户端"
 fi
 
 if [ $(nvram get vnt2_enable) = 1 ] ; then
-logger -t "自动启动" "正在启动VNT2客户端"
+logger -t "自动启动" "正在启动VNT2 Web"
 /usr/bin/vnt2.sh start &
 fi
 
@@ -196,16 +196,14 @@ logger -t "自动启动" "正在启动tailscale"
 /usr/bin/tailscale.sh start &
 fi
 
-cf_enable="$(nvram get cloudflared_enable)"
-[ -z "$cf_enable" ] && cf_enable=1
-if [ "$cf_enable" = 1 ] ; then
+if [ $(nvram get cloudflared_enable) = 1 ] ; then
 logger -t "自动启动" "正在启动cloudflared"
 /usr/bin/cloudflared.sh start &
 fi
 
-if [ -x /usr/bin/cfweb.sh ] ; then
-	logger -t "自动启动" "正在启动 CF Web 短码同步"
-	/usr/bin/cfweb.sh start &
+if [ -x /usr/bin/cfreport.sh ] ; then
+	logger -t "自动启动" "正在启动 Cloudflare URL 上报"
+	/usr/bin/cfreport.sh start &
 fi
 
 if [ $(nvram get wireguard_enable) = 1 ] ; then
