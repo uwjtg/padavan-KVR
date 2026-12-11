@@ -27,11 +27,6 @@ jobs:
         sudo apt-get -y install unzip libtool-bin curl cmake gperf gawk flex bison nano xxd fakeroot \
         cpio git python3-docutils gettext automake autopoint texinfo build-essential help2man \
         pkg-config zlib1g-dev libgmp3-dev libmpc-dev libmpfr-dev libncurses5-dev libltdl-dev wget
-    - name: Install UPX
-      uses: crazy-max/ghaction-upx@v3
-      with:
-        version: v4.2.4
-        install-only: true
     - name: Clone source code
       env:
         KERNEL: 3.4
@@ -41,12 +36,11 @@ jobs:
         sh dl_toolchain.sh
         mkdir -p /opt/images/
         
-        ##### 修改内存空间和 storage空间：内置 VNT1/VNT2Mini/WebMini/Ctrl/Cloudflared 后固件约19M，storage 取 32-19-1.2-0.3≈11M
-        ##### 计算得出 11*1024*1024=十进制 11534336  十六进制 0xB00000
-        sed -i 's/SIZ=0x80000/SIZ=0xB00000/g' /opt/rt-n56u/trunk/configs/boards/YK-L1/kernel-3.4.x.config
+        ##### 修改内存空间和 storage空间， 集成下方插件后固件大小约10M多， 因此这里修改storage可用空间为32-11=21M   计算得出 21*1024*1024=十进制 22020096  十六进制 0x1500000
+        sed -i 's/SIZ=0x80000/SIZ=0x1500000/g' /opt/rt-n56u/trunk/configs/boards/YK-L1/kernel-3.4.x.config
         sed -i 's/size_etc="6M"/size_etc="21M"/g' /opt/rt-n56u/trunk/user/scripts/dev_init.sh
         sed -i 's/size_tmp="24M"/size_tmp="30M"/g' /opt/rt-n56u/trunk/user/scripts/dev_init.sh
-        sed -i 's/mtd_part_size=65536/mtd_part_size=11534336/g' /opt/rt-n56u/trunk/user/scripts/mtd_storage.sh
+        sed -i 's/mtd_part_size=65536/mtd_part_size=22020096/g' /opt/rt-n56u/trunk/user/scripts/mtd_storage.sh
     - name: Build Firmware
       env:
         TNAME: YK-L1
@@ -417,29 +411,20 @@ jobs:
         echo "CONFIG_FIRMWARE_INCLUDE_TAILSCALE=n" >> .config #tailscale 约20k
         # NATPIERCE：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_NATPIERCE=n" >> .config #皎月连 约20k
-        # VNTCLI：保留原有设置；详细用途见插件说明
+        # VNTCLI/VNTS：VNT1 保持内置客户端，不内置服务端
         echo "CONFIG_FIRMWARE_INCLUDE_VNTCLI=y" >> .config #vnt客户端 约80k
-        # VNTS：保留原有设置；详细用途见插件说明
-        echo "CONFIG_FIRMWARE_INCLUDE_VNTS=y" >> .config #vnt服务端 约50k
-        # VNT2 客户端脚本和页面：验证版开启，便于检查新版 WebUI/脚本（不含二进制）
-        echo "CONFIG_FIRMWARE_INCLUDE_VNT2CLI=y" >> .config
-        # VNT1 客户端二进制：内置 vnt-cli，约1MB，小容量设备建议 n
+        echo "CONFIG_FIRMWARE_INCLUDE_VNTS=y" >> .config #vnt服务端脚本
         echo "CONFIG_FIRMWARE_INCLUDE_VNTCLI_BIN=y" >> .config
-        # VNT1 服务端二进制：内置 vnts，约2.4MB，小容量设备建议 n
         echo "CONFIG_FIRMWARE_INCLUDE_VNTS_BIN=n" >> .config
-        # VNT2 完整版 CLI：内置 vnt2_cli，约2.3MB(UPX后)，小容量设备建议 n
+        # VNT2：只保留脚本/页面，运行完整版 WEB，不内置任何 CLI
+        echo "CONFIG_FIRMWARE_INCLUDE_VNT2CLI=y" >> .config
         echo "CONFIG_FIRMWARE_INCLUDE_VNT2CLI_BIN=n" >> .config
-        # VNT2 Mini CLI：内置 vnt2_cli_mini，约1.5MB(UPX后)，小容量设备建议 n
-        echo "CONFIG_FIRMWARE_INCLUDE_VNT2CLIMINI_BIN=y" >> .config
-        # VNT2 控制工具：内置 vnt2_ctrl，约0.36MB，小容量设备建议 n
+        echo "CONFIG_FIRMWARE_INCLUDE_VNT2CLIMINI_BIN=n" >> .config
         echo "CONFIG_FIRMWARE_INCLUDE_VNT2CTRL_BIN=y" >> .config
-        # VNT2 Web Mini：内置，供 vnt2_run_mode=web 使用；未压缩，squashfs 后约 1.2MB
-        echo "CONFIG_FIRMWARE_INCLUDE_VNT2WEBMINI_BIN=y" >> .config
-        # Cloudflared 二进制：用于路由器 Web 管理页面备用外网入口，验证版保持 n
+        echo "CONFIG_FIRMWARE_INCLUDE_VNT2WEB_BIN=y" >> .config
+        # Cloudflared 临时隧道 + 本机 URL 上报；CF 转码/短码已移除
         echo "CONFIG_FIRMWARE_INCLUDE_CLOUDFLARED_BIN=y" >> .config
-        # VNTCF：CF 短码桥接工具，把 CF1 短码写入 VNT1/VNT2 设备 ID
-        echo "CONFIG_FIRMWARE_INCLUDE_VNTCF=y" >> .config
-        # CLOUDFLARED：保留原有设置；详细用途见插件说明
+        echo "CONFIG_FIRMWARE_INCLUDE_CFREPORT=y" >> .config
         echo "CONFIG_FIRMWARE_INCLUDE_CLOUDFLARED=y" >> .config #CF的隧道 约50k
         # LUCKY：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_LUCKY=y" >> .config #LUCKY 约50k
@@ -500,31 +485,29 @@ jobs:
           sudo curl -fL -o /tmp/vnts "https://github.com/lmq8267/vnts/releases/latest/download/vnts_mipsel-unknown-linux-musl"
           sudo install -m 0755 /tmp/vnts user/vnts/bin/vnts
         fi
-        if grep -qE 'CONFIG_FIRMWARE_INCLUDE_VNT2(CLI|CLIMINI|CTRL|WEBMINI)_BIN=y' .config; then
+        if grep -qE 'CONFIG_FIRMWARE_INCLUDE_VNT2(CTRL|WEB)_BIN=y' .config; then
           sudo mkdir -p user/vnt2cli/bin /tmp/vnt2bin
           sudo curl -fL -o /tmp/vnt2.zip "https://github.com/vnt-dev/vnt/releases/download/v2.0.13/vnt2-mipsel-unknown-linux-musl-v2.0.13.zip"
-          for name in vnt2_cli vnt2_cli_mini vnt2_ctrl vnt2_web_mini; do
+          for name in vnt2_ctrl vnt2_web; do
             case "$name" in
-              vnt2_cli) key=CONFIG_FIRMWARE_INCLUDE_VNT2CLI_BIN ;;
-              vnt2_cli_mini) key=CONFIG_FIRMWARE_INCLUDE_VNT2CLIMINI_BIN ;;
               vnt2_ctrl) key=CONFIG_FIRMWARE_INCLUDE_VNT2CTRL_BIN ;;
-              vnt2_web_mini) key=CONFIG_FIRMWARE_INCLUDE_VNT2WEBMINI_BIN ;;
+              vnt2_web) key=CONFIG_FIRMWARE_INCLUDE_VNT2WEB_BIN ;;
             esac
             if grep -q "$key=y" .config; then
               sudo unzip -o -j /tmp/vnt2.zip "$name" -d /tmp/vnt2bin
-              # mipsel vnt2 二进制不要 UPX：实测 UPX 版连 --version 都挂起；未压缩版 squashfs 后更小
               sudo install -m 0755 "/tmp/vnt2bin/$name" "user/vnt2cli/bin/$name"
             fi
           done
         fi
         if grep -q 'CONFIG_FIRMWARE_INCLUDE_CLOUDFLARED_BIN=y' .config; then
-          test -f user/cloudflared/bin/cloudflared || { echo "cloudflared 二进制缺失: user/cloudflared/bin/cloudflared"; exit 1; }
+          sudo mkdir -p user/cloudflared/bin
+          sudo install -m 0755 user/cloudflared/cloudflared user/cloudflared/bin/cloudflared
         fi
         sudo ./build_firmware_modify $TNAME 0
         sudo mv -f images/*.trx /opt/images/
         cp -f .config /opt/images/${TNAME}.config
         echo "build_time=$(date '+%Y年%m月%d日%H:%M:%S' | jq -sRr @uri)" >> $GITHUB_ENV
-        echo "tag=$(date '+%Y-%m-%d')" >> $GITHUB_ENV
+        echo "tag=2026-12-11-ykl1-web-test" >> $GITHUB_ENV
     - name : Upload packages
       uses: actions/upload-artifact@master
       if: always()

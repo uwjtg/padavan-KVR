@@ -4246,26 +4246,47 @@ apply_cgi(const char *url, webs_t wp)
 #endif
 		return 0;
 	}
-	else if (!strcmp(value, " VNTCFsync "))
+	else if (!strcmp(value, " Restartvnt2 "))
 	{
-		system("/usr/bin/vntcf sync 'Cloudflare-Web' >/tmp/vnt_cf_cmd.log 2>&1 &");
+#if defined(APP_VNT2CLI)
+		system("/usr/bin/vnt2.sh restart &");
+#endif
 		return 0;
 	}
-	else if (!strcmp(value, " VNTCFapply "))
+	else if (!strcmp(value, " Updatevnt2 "))
 	{
-		system("/usr/bin/vntcf apply >/tmp/vnt_cf_cmd.log 2>&1 &");
+#if defined(APP_VNT2CLI)
+		system("/usr/bin/vnt2.sh update &");
+#endif
 		return 0;
 	}
-	else if (!strcmp(value, " VNTCFdecode "))
+	else if (!strcmp(value, " CMDvnt2info "))
 	{
-		system("/usr/bin/vntcf decode $(cat /tmp/vnt_cf_code 2>/dev/null) >/tmp/vnt_cf_cmd.log 2>&1 &");
+#if defined(APP_VNT2CLI)
+		system("/usr/bin/vnt2.sh info &");
+#endif
 		return 0;
 	}
-	else if (!strcmp(value, " ClearVNTCFLog "))
+	else if (!strcmp(value, " Clearvnt2Cmd "))
 	{
-		unlink("/tmp/vnt_cf_cmd.log");
-		unlink("/etc/storage/vnt_cf_registry.tsv");
+#if defined(APP_VNT2CLI)
+		unlink("/tmp/vnt2_cmd.log");
+#endif
 		websRedirect(wp, current_url);
+		return 0;
+	}
+	else if (!strcmp(value, " RestartCFReport "))
+	{
+#if defined(APP_CFREPORT)
+		system("/usr/bin/cfreport.sh restart &");
+#endif
+		return 0;
+	}
+	else if (!strcmp(value, " StopCFReport "))
+	{
+#if defined(APP_CFREPORT)
+		system("/usr/bin/cfreport.sh stop &");
+#endif
 		return 0;
 	}
 	else if (!strcmp(value, " Clearvnt2Cmd "))

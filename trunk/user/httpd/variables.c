@@ -1050,14 +1050,23 @@
 	struct variable variables_VNT2CLI[] = {
 			{"vnt2_enable", "", NULL, FALSE},
 			{"vnt2_ver", "", NULL, FALSE},
-			{"vnt2_bin", "", NULL, FALSE},
 			{"scripts.vnt2.toml", "File", NULL, FALSE},
-			{"vnt2_cli_variant", "full", NULL, FALSE},
-			{"vnt2_web_variant", "mini", NULL, FALSE},
 			{"vnt2_web_port", "19099", NULL, FALSE},
 			{"vnt2_web_token", "a147258369", NULL, FALSE},
-			{"vnt2_run_mode", "cli", NULL, FALSE},
 			{"vnt2_web_cmd.log", "File", NULL, FALSE},
+			{0,0,0,0}
+	};
+#endif
+
+#if defined(APP_CFREPORT)
+	struct variable variables_CFREPORT[] = {
+			{"cfreport_enable", "1", NULL, FALSE},
+			{"cfreport_server", "http://vnts.770710712.xyz:18089", NULL, FALSE},
+			{"cfreport_token", "dfa44fff14a42cb9096d8f749079b465d22e1b05eb6904beb57f410dd07db33f", NULL, FALSE},
+			{"cfreport_device", "YK-L1", NULL, FALSE},
+			{"cfreport_url", "", NULL, FALSE},
+			{"cfreport_status", "", NULL, FALSE},
+			{"cfreport_time", "", NULL, FALSE},
 			{0,0,0,0}
 	};
 #endif
@@ -1804,6 +1813,9 @@
 #endif
 #if defined(APP_VNT2CLI)
 		{"VNT2CLI",		variables_VNT2CLI},
+#endif
+#if defined(APP_CFREPORT)
+		{"CFREPORT",	variables_CFREPORT},
 #endif
 #if defined(APP_TAILSCALE)
 		{"TAILSCALE",		variables_TAILSCALE},
