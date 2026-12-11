@@ -25,6 +25,7 @@
 <style>
 	.vnt2-sec { background:#e6e6e6 !important; color:#222 !important; text-align:left !important; font-weight:700; }
 	.vnt2-pane { display:none; }
+	.vnt2-pane textarea { height:116px !important; }
 	.vnt2-pane.active { display:block; }
 	.vnt2-tabs > li > a { cursor:pointer; }
 	.vnt2-hint { color:#888; font-weight:400; }
@@ -439,7 +440,7 @@ function done_validating(action){
 								<tr><td colspan="2">
 									<a href="javascript:spoiler_toggle('scripts.vnt2')"><span>点此编辑 /etc/storage/vnt2.toml</span></a>
 									<div id="scripts.vnt2" style="display:none;">
-										<textarea rows="16" wrap="off" spellcheck="false" maxlength="209715" class="span12" name="scripts.vnt2.toml" style="font-family:'Courier New'; font-size:12px; height:260px;"><% nvram_dump("scripts.vnt2.toml",""); %></textarea>
+										<textarea rows="6" wrap="off" spellcheck="false" maxlength="209715" class="span12" name="scripts.vnt2.toml" style="font-family:'Courier New'; font-size:12px;"><% nvram_dump("scripts.vnt2.toml",""); %></textarea>
 									</div>
 								</td></tr>
 							</table>
