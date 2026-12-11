@@ -88,10 +88,17 @@ function vnt2_toml_get(key, type){
 	if(type === 'num') return val.replace(/[^\d.-]/g, '');
 	if(type === 'arr'){
 		var inner = val.replace(/^\[|\]$/g, '');
-		var parts = inner.split(',');
+		var parts = [], cur = '', q = false;
+		for(var i=0; i<inner.length; i++){
+			var ch = inner.charAt(i);
+			if(ch === '"' || ch === "'"){ q = !q; continue; }
+			if(ch === ',' && !q){ parts.push(cur); cur = ''; continue; }
+			cur += ch;
+		}
+		parts.push(cur);
 		var out = [];
-		for(var i=0; i<parts.length; i++){
-			var p = parts[i].trim().replace(/^["\']|["\']$/g, '');
+		for(var j=0; j<parts.length; j++){
+			var p = parts[j].trim().replace(/^["\']|["\']$/g, '');
 			if(p) out.push(p);
 		}
 		return out;
