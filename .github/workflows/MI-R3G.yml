@@ -263,6 +263,8 @@ jobs:
         echo "CONFIG_FIRMWARE_INCLUDE_CLOUDFLARE=n" >> .config
         # VNTCF：CF 短码桥接工具，把 CF1 短码写入 VNT1/VNT2 设备 ID
         echo "CONFIG_FIRMWARE_INCLUDE_VNTCF=n" >> .config
+        # SK5：最轻量 SOCKS5 服务器（microsocks），默认关闭
+        echo "CONFIG_FIRMWARE_INCLUDE_MICROSOCKS=n" >> .config
         # 阿里 DDNS：默认关闭
         echo "CONFIG_FIRMWARE_INCLUDE_ALIDDNS=n" >> .config
         # DDNSTO：默认关闭
@@ -443,16 +445,15 @@ jobs:
             esac
             if grep -q "$key=y" .config; then
               sudo unzip -o -j /tmp/vnt2.zip "$name" -d /tmp/vnt2bin
-              sudo upx -9 -q "/tmp/vnt2bin/$name" || true
+              # mipsel vnt2 不要 UPX：实测 UPX 版连 --version 都挂起；未压缩版 squashfs 后更小
               sudo install -m 0755 "/tmp/vnt2bin/$name" "user/vnt2cli/bin/$name"
             fi
           done
         fi
         # Cloudflared 保底二进制：用于路由器 Web 管理页面备用外网入口
         if grep -q 'CONFIG_FIRMWARE_INCLUDE_CLOUDFLARED_BIN=y' .config; then
-          sudo mkdir -p user/cloudflared/bin
-          sudo curl -fL -o /tmp/cloudflared "https://github.com/lmq8267/cloudflared/releases/latest/download/cloudflared_mipsel"
-          sudo install -m 0755 /tmp/cloudflared user/cloudflared/bin/cloudflared
+          # 上游 lmq8267 的 cloudflared_mipsel 资产已 404；使用仓库内置的 mipsel 二进制
+          test -f user/cloudflared/bin/cloudflared || { echo "cloudflared 二进制缺失: user/cloudflared/bin/cloudflared"; exit 1; }
         fi
         sudo ./build_firmware_modify $TNAME 0
         sudo mv -f images/*.trx /opt/images/
