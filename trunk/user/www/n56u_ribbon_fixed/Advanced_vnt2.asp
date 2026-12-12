@@ -160,13 +160,19 @@ function button_clearvnt2info(){ vnt2_action(' Clearvnt2Cmd ', 1200); }
 function button_cfreport_stop(){ vnt2_action(' StopCFReport ', 3000); }
 function button_cfreport(){ vnt2_action(' RestartCFReport ', 5000); }
 
-function open_vnt2_web(){
+function vnt2_web_url(){
 	var portInput = document.form['vnt2_web_port'];
 	var port = (portInput && portInput.value) ? portInput.value : '19099';
 	var tokenInput = document.getElementById('vnt2_web_token_view');
 	var token = (tokenInput && tokenInput.value) ? tokenInput.value : 'a147258369';
 	var host = location.hostname || '192.168.31.48';
-	window.open(location.protocol + '//' + host + ':' + port + '/?token=' + encodeURIComponent(token), '_blank');
+	return 'http://' + host + ':' + port + '/?token=' + encodeURIComponent(token);
+}
+
+function open_vnt2_web(){
+	var url = vnt2_web_url();
+	var win = window.open(url, '_blank');
+	if (!win) location.href = url;
 }
 
 function toggle_token(btn){
@@ -276,7 +282,7 @@ function done_validating(action){
 											<table class="vnt2-kv">
 												<tr><th>运行状态</th><td><span class="vnt2-badge info">vnt2_ctrl info 输出见下方</span></td></tr>
 												<tr><th>版本</th><td><% nvram_get_x("", "vnt2_ver"); %></td></tr>
-												<tr><th>Web URL</th><td><a href="javascript:button_vnt2info()" title="刷新状态后查看 /tmp/vnt2_web.url"><% nvram_dump("vnt2_web_cmd.log",""); %></a></td></tr>
+												<tr><th>Web URL</th><td><a href="javascript:open_vnt2_web()" id="vnt2_web_url_link">使用当前访问地址打开 19099</a></td></tr>
 												<tr><th>端口</th><td><% nvram_get_x("", "vnt2_web_port"); %>（默认 19099，需放行 19099 全部流量）</td></tr>
 												<tr><th>Token</th><td><input type="password" id="vnt2_web_token_view" class="vnt2-input vnt2-code" readonly="readonly" value="<% nvram_get_x("", "vnt2_web_token"); %>" style="max-width:260px;" /> <button type="button" class="vnt2-btn small" onclick="toggle_token(this)">显示</button></td></tr>
 											</table>
