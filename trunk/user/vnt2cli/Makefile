@@ -17,6 +17,7 @@ ifneq ($(CONFIG_FIRMWARE_INCLUDE_VNT2CLI_BIN),y)
 ifneq ($(CONFIG_FIRMWARE_INCLUDE_VNT2CLIMINI_BIN),y)
 ifeq ($(CONFIG_FIRMWARE_INCLUDE_VNT2WEB_BIN),y)
 	$(ROMFSINST) -p +x $(THISDIR)/vnt2_cli.sh /usr/bin/vnt2_cli
+	$(ROMFSINST) $(THISDIR)/bin/vnt2_cli_mini.gz /usr/bin/vnt2_cli_mini.gz
 endif
 endif
 endif
