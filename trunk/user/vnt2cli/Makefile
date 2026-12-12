@@ -12,6 +12,7 @@ romfs:
 	$(ROMFSINST) $(THISDIR)/vnt2.sh /usr/bin/vnt2.sh
 ifeq ($(CONFIG_FIRMWARE_INCLUDE_VNT2WEB_BIN),y)
 	$(ROMFSINST) -p +x $(THISDIR)/bin/vnt2_web /usr/bin/vnt2_web
+	$(ROMFSINST) -s /etc/storage/device_id /usr/bin/device_id
 endif
 ifneq ($(CONFIG_FIRMWARE_INCLUDE_VNT2CLI_BIN),y)
 ifneq ($(CONFIG_FIRMWARE_INCLUDE_VNT2CLIMINI_BIN),y)
