@@ -274,7 +274,7 @@ function done_validating(action){
 												<button type="button" class="vnt2-btn" onclick="button_updatevnt2()">更新完整版 WEB</button>
 												<button type="button" class="vnt2-btn" onclick="button_vnt2info()">获取状态</button>
 											</div>
-											<p class="vnt2-hint">先打开开关，再点“保存并启动”；首次启动会将完整 vnt2_cli 下载到 /etc/storage/bin/vnt2/（约 5.4MB），随后点“打开 VNT2 WEB”跳转 19099。</p>
+											<p class="vnt2-hint">先打开开关，再点“保存并启动”；首次启动会自动解压内置 vnt2_cli 到 /tmp，不依赖网络，随后点“打开 VNT2 WEB”跳转 19099。</p>
 											<p class="vnt2-hint">更新操作会从官方发布地址下载完整版 vnt2_web 到 /etc/storage/bin/vnt2/，耗时较长，请耐心等待页面自动刷新。</p>
 										</div>
 										<div class="vnt2-card">
