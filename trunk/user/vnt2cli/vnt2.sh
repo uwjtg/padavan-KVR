@@ -32,6 +32,13 @@ logg() {
 	logger -t "【VNT2】" "$1"
 }
 
+web_access_ip() {
+	ip="$(nvram get wan_ipaddr 2>/dev/null)"
+	case "$ip" in ''|0.0.0.0) ip="$(ip route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')" ;; esac
+	case "$ip" in ''|0.0.0.0) ip="$(nvram get lan_ipaddr 2>/dev/null)" ;; esac
+	echo "$ip"
+}
+
 web_version() {
 	[ -x "$1" ] || return
 	HOME=/tmp XDG_CONFIG_HOME=/tmp/.config "$1" --version 2>/dev/null \
@@ -132,7 +139,7 @@ start_web() {
 	if web_running; then
 		nvram set vnt2_ver="$(web_version "$web")"
 		date +%s > "$VNT2_TIME"
-		echo "Web UI: http://$(nvram get lan_ipaddr):$VNT2_WEB_PORT/?token=$VNT2_WEB_TOKEN" > "$VNT2_WEB_URL"
+		echo "Web UI: http://$(web_access_ip):$VNT2_WEB_PORT/?token=$VNT2_WEB_TOKEN" > "$VNT2_WEB_URL"
 		logg "VNT2 Web 已启动：$web，端口 $VNT2_WEB_PORT"
 		vnt2_keep
 		cat "$VNT2_WEB_URL"
