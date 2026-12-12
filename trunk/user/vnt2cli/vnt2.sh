@@ -130,8 +130,8 @@ start_web() {
 	killall vnt2_web 2>/dev/null
 	sleep 1
 	vnt2_web_rules
-	mkdir -p /tmp/.config
-	( cd /tmp && HOME=/tmp XDG_CONFIG_HOME=/tmp/.config "$web" \
+	mkdir -p /etc/storage/vnt2/vnt_config /etc/storage/vnt2/.config /tmp
+	( cd /etc/storage/vnt2 && HOME=/etc/storage/vnt2 XDG_CONFIG_HOME=/etc/storage/vnt2/.config TMPDIR=/tmp "$web" \
 		--addr "0.0.0.0:$VNT2_WEB_PORT" \
 		--token "$VNT2_WEB_TOKEN" \
 		--conf "$VNT2_CONF" >>"$VNT2_WEB_LOG" 2>&1 & )
