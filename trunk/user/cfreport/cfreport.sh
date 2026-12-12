@@ -11,7 +11,9 @@ TOKEN="$(nvram get cfreport_token 2>/dev/null)"
 [ -z "$TOKEN" ] && TOKEN="dfa44fff14a42cb9096d8f749079b465d22e1b05eb6904beb57f410dd07db33f"
 DEVICE="$(nvram get cfreport_device 2>/dev/null)"
 [ -z "$DEVICE" ] && DEVICE="YK-L1"
-ROUTER="$(nvram get lan_ipaddr 2>/dev/null)"
+ROUTER="$(nvram get wan_ipaddr 2>/dev/null)"
+case "$ROUTER" in ''|0.0.0.0) ROUTER="$(ip route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')" ;; esac
+[ -z "$ROUTER" ] && ROUTER="$(nvram get lan_ipaddr 2>/dev/null)"
 [ -z "$ROUTER" ] && ROUTER="192.168.31.1"
 
 LOG="/tmp/cfreport.log"
