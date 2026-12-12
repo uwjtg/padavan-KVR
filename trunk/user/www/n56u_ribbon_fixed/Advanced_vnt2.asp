@@ -107,6 +107,7 @@ function initial(){
 	trim_area('vnt2_log', 40000);
 	trim_area('vnt2_web_log', 40000);
 	trim_area('vnt2_cmd_log', 40000);
+	auto_restart_if_needed();
 }
 
 function showmenu(){
@@ -131,6 +132,20 @@ function applyRule(){
 	document.form.submit();
 }
 
+function applyAndRestart(){
+	try { sessionStorage.setItem('vnt2_need_restart', '1'); } catch (e) {}
+	applyRule();
+}
+
+function auto_restart_if_needed(){
+	try {
+		if (sessionStorage.getItem('vnt2_need_restart') == '1') {
+			sessionStorage.removeItem('vnt2_need_restart');
+			$j.post('/apply.cgi', {'action_mode': ' Restartvnt2 '});
+		}
+	} catch (e) {}
+}
+
 function vnt2_action(mode, delay){
 	$j.post('/apply.cgi', {'action_mode': mode});
 	if (delay > 0)
@@ -144,6 +159,15 @@ function button_vnt2info(){ vnt2_action(' CMDvnt2info ', 3500); }
 function button_clearvnt2info(){ vnt2_action(' Clearvnt2Cmd ', 1200); }
 function button_cfreport_stop(){ vnt2_action(' StopCFReport ', 3000); }
 function button_cfreport(){ vnt2_action(' RestartCFReport ', 5000); }
+
+function open_vnt2_web(){
+	var portInput = document.form['vnt2_web_port'];
+	var port = (portInput && portInput.value) ? portInput.value : '19099';
+	var tokenInput = document.getElementById('vnt2_web_token_view');
+	var token = (tokenInput && tokenInput.value) ? tokenInput.value : 'a147258369';
+	var host = location.hostname || '192.168.31.48';
+	window.open(location.protocol + '//' + host + ':' + port + '/?token=' + encodeURIComponent(token), '_blank');
+}
 
 function toggle_token(btn){
 	var input = document.getElementById('vnt2_web_token_view');
@@ -237,11 +261,14 @@ function done_validating(action){
 												<span id="vnt2_enable_badge" class="vnt2-badge <% nvram_match_x("", "vnt2_enable", "1", "on"); %><% nvram_match_x("", "vnt2_enable", "0", "off"); %>"><% nvram_match_x("", "vnt2_enable", "1", "已启用"); %><% nvram_match_x("", "vnt2_enable", "0", "已停用"); %></span>
 											</div>
 											<div class="vnt2-actions">
-												<button type="button" class="vnt2-btn primary" onclick="button_restartvnt2()">启动 / 重启</button>
+												<button type="button" class="vnt2-btn primary" onclick="applyAndRestart()">保存并启动</button>
+												<button type="button" class="vnt2-btn primary" onclick="open_vnt2_web()">打开 VNT2 WEB</button>
+												<button type="button" class="vnt2-btn" onclick="button_restartvnt2()">仅重启</button>
 												<button type="button" class="vnt2-btn danger" onclick="button_stopvnt2()">停止</button>
 												<button type="button" class="vnt2-btn" onclick="button_updatevnt2()">更新完整版 WEB</button>
 												<button type="button" class="vnt2-btn" onclick="button_vnt2info()">获取状态</button>
 											</div>
+											<p class="vnt2-hint">先打开开关，再点“保存并启动”；开启后点“打开 VNT2 WEB”直接跳转 19099。</p>
 											<p class="vnt2-hint">更新操作会从官方发布地址下载完整版 vnt2_web 到 /etc/storage/bin/vnt2/，耗时较长，请耐心等待页面自动刷新。</p>
 										</div>
 										<div class="vnt2-card">
