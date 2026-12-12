@@ -122,6 +122,7 @@ download_cli() {
 
 ensure_cli() {
 	[ -x /etc/storage/bin/vnt2/vnt2_cli ] && return 0
+	[ -f /usr/bin/vnt2_cli_mini.gz ] && return 0
 	tag_now
 	download_cli "$tag"
 }
