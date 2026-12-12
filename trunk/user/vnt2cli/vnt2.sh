@@ -92,6 +92,40 @@ download_web() {
 	[ -x "$dir/vnt2_web" ]
 }
 
+download_cli() {
+	tag="$1"
+	[ -n "$tag" ] || tag="$VNT2_FALLBACK_TAG"
+	dir="/etc/storage/bin/vnt2"
+	avail="$(check_disk_size /etc/storage 2>/dev/null)"
+	case "$avail" in ''|*[!0-9]*) avail=0 ;; esac
+	[ "$avail" -ge 7 ] || { logg "/etc/storage 空间不足（${avail}M），无法下载 vnt2_cli"; return 1; }
+	mkdir -p "$dir" /tmp/vnt2bin
+	zip="/tmp/vnt2.zip"
+	url="https://github.com/$VNT2_REPO/releases/download/$tag/$VNT2_ASSET-$tag.zip"
+	for proxy in $VNT2_PROXYS; do
+		logg "下载 vnt2_cli：${proxy}${url}"
+		curl -fLk --connect-timeout 10 -o "$zip" "${proxy}${url}" && break
+		wget --no-check-certificate -T 10 -t 2 -O "$zip" "${proxy}${url}" && break
+		rm -f "$zip"
+	done
+	[ -s "$zip" ] || { logg "vnt2_cli 下载失败"; return 1; }
+	if unzip -o -j "$zip" vnt2_cli -d /tmp/vnt2bin >/dev/null 2>&1; then
+		chmod +x /tmp/vnt2bin/vnt2_cli
+		mv -f /tmp/vnt2bin/vnt2_cli "$dir/vnt2_cli"
+		logg "已安装 vnt2_cli 到 $dir"
+	else
+		logg "解压 vnt2_cli 失败"
+	fi
+	rm -f "$zip"
+	[ -x "$dir/vnt2_cli" ]
+}
+
+ensure_cli() {
+	[ -x /etc/storage/bin/vnt2/vnt2_cli ] && return 0
+	tag_now
+	download_cli "$tag"
+}
+
 web_running() {
 	[ -n "$(pidof vnt2_web 2>/dev/null)" ]
 }
@@ -126,6 +160,7 @@ start_web() {
 		web="$(find_web)"
 	fi
 	[ -n "$web" ] || { logg "未找到 Web 程序"; exit 1; }
+	ensure_cli || exit 1
 	[ -s "$VNT2_CONF" ] || logg "警告：$VNT2_CONF 不存在，Web 可能无法组网"
 	killall vnt2_web 2>/dev/null
 	sleep 1
@@ -193,5 +228,6 @@ case "$1" in
 	restart) stop_web; sleep 1; start_web ;;
 	update) update_web ;;
 	info) web_info ;;
-	*) echo "用法: $0 {start|stop|restart|update|info}" ;;
+	ensure-cli) ensure_cli ;;
+	*) echo "用法: $0 {start|stop|restart|update|info|ensure-cli}" ;;
 esac
