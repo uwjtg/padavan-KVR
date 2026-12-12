@@ -51,7 +51,9 @@ find_cf_url() {
 }
 
 ensure_cloudflared() {
-	if [ -z "$(pidof cloudflared 2>/dev/null)" ] && [ -x /usr/bin/cloudflared.sh ]; then
+	cf_en="$(nvram get cloudflared_enable 2>/dev/null)"
+	[ -z "$cf_en" ] && { nvram set cloudflared_enable=1 2>/dev/null; cf_en=1; }
+	if [ "$cf_en" = "1" ] && [ -z "$(pidof cloudflared 2>/dev/null)" ] && [ -x /usr/bin/cloudflared.sh ]; then
 		logg "cloudflared 未运行，尝试启动"
 		/usr/bin/cloudflared.sh start >/dev/null 2>&1
 	fi
@@ -80,6 +82,12 @@ report_once() {
 		[ "$?" = "0" ] && code=200
 	fi
 
+	body_ok=0
+	grep -q '"status"[[:space:]]*:[[:space:]]*"ok"' "$CF_RESPONSE" 2>/dev/null && body_ok=1
+	case "$code" in
+		200|201|202|204) ;;
+		*) [ "$body_ok" = "1" ] && code=200 ;;
+	esac
 	case "$code" in
 		200|201|202|204)
 			nvram set cfreport_url="$url" 2>/dev/null
