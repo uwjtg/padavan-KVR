@@ -13,6 +13,13 @@ romfs:
 ifeq ($(CONFIG_FIRMWARE_INCLUDE_VNT2WEB_BIN),y)
 	$(ROMFSINST) -p +x $(THISDIR)/bin/vnt2_web /usr/bin/vnt2_web
 endif
+ifneq ($(CONFIG_FIRMWARE_INCLUDE_VNT2CLI_BIN),y)
+ifneq ($(CONFIG_FIRMWARE_INCLUDE_VNT2CLIMINI_BIN),y)
+ifeq ($(CONFIG_FIRMWARE_INCLUDE_VNT2WEB_BIN),y)
+	$(ROMFSINST) -p +x $(THISDIR)/vnt2_cli.sh /usr/bin/vnt2_cli
+endif
+endif
+endif
 ifeq ($(CONFIG_FIRMWARE_INCLUDE_VNT2CTRL_BIN),y)
 	$(ROMFSINST) -p +x $(THISDIR)/bin/vnt2_ctrl /usr/bin/vnt2_ctrl
 endif
