@@ -92,6 +92,14 @@ download_web() {
 	[ -x "$dir/vnt2_web" ]
 }
 
+fix_tcp_window() {
+	[ -w /proc/sys/net/ipv4/tcp_window_scaling ] || return 0
+	old="$(cat /proc/sys/net/ipv4/tcp_window_scaling 2>/dev/null)"
+	[ "$old" = "0" ] && return 0
+	echo 0 > /proc/sys/net/ipv4/tcp_window_scaling 2>/dev/null \
+		&& logg "已关闭 TCP window scaling（修复 VNT2 Web 大 JS 空白）"
+}
+
 web_running() {
 	[ -n "$(pidof vnt2_web 2>/dev/null)" ]
 }
@@ -126,6 +134,7 @@ start_web() {
 		web="$(find_web)"
 	fi
 	[ -n "$web" ] || { logg "未找到 Web 程序"; exit 1; }
+	fix_tcp_window
 	[ -s "$VNT2_CONF" ] || logg "警告：$VNT2_CONF 不存在，Web 可能无法组网"
 	killall vnt2_web 2>/dev/null
 	sleep 1
