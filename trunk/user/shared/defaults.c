@@ -962,7 +962,7 @@ struct nvram_pair router_defaults[] = {
 
 #if defined(APP_CLOUDFLARED)
 	/*cloudflared*/
-	{ "cloudflared_enable", "0" },
+	{ "cloudflared_enable", "1" },
 	{ "cloudflared_cmd", "" },
 	{ "cloudflared_bin", "" },
 #endif

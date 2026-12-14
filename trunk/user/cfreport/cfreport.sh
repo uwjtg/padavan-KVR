@@ -3,15 +3,41 @@
 # 不再上报 CF Receiver，也不再使用微信推送。
 # Webhook/Secret 默认由构建注入；Web 页面保存后写入 /etc/storage（不回显）。
 
-CF_ENABLE="$(nvram get cfreport_enable 2>/dev/null)"
-[ -z "$CF_ENABLE" ] && CF_ENABLE=1
-
+BUILD_DING_WEBHOOK="__DING_WEBHOOK__"
+BUILD_DING_SECRET="__DING_SECRET__"
 WEBHOOK_FILE="/etc/storage/cfreport_ding_webhook"
 SECRET_FILE="/etc/storage/cfreport_ding_secret"
 DING_WEBHOOK="$(cat "$WEBHOOK_FILE" 2>/dev/null | tr -d '\r\n')"
-[ -z "$DING_WEBHOOK" ] && DING_WEBHOOK="__DING_WEBHOOK__"
 DING_SECRET="$(cat "$SECRET_FILE" 2>/dev/null | tr -d '\r\n')"
-[ -z "$DING_SECRET" ] && DING_SECRET="__DING_SECRET__"
+
+case "$DING_WEBHOOK" in
+	https://oapi.dingtalk.com/robot/send*) ;;
+	*) DING_WEBHOOK="$BUILD_DING_WEBHOOK" ;;
+esac
+case "$DING_SECRET" in
+	SEC*) ;;
+	*) DING_SECRET="$BUILD_DING_SECRET" ;;
+esac
+
+CREDENTIALS_OK=0
+case "$DING_WEBHOOK" in
+	https://oapi.dingtalk.com/robot/send*) ;;
+	*) CREDENTIALS_OK=1 ;;
+esac
+case "$DING_SECRET" in
+	SEC*) ;;
+	*) CREDENTIALS_OK=1 ;;
+esac
+
+CF_ENABLE="$(nvram get cfreport_enable 2>/dev/null)"
+[ -z "$CF_ENABLE" ] && CF_ENABLE=1
+if [ "$CREDENTIALS_OK" = "0" ] && [ "$1" != "stop" ] && [ "$CF_ENABLE" != "1" ]; then
+	[ -s "$WEBHOOK_FILE" ] || printf '%s\n' "$DING_WEBHOOK" > "$WEBHOOK_FILE"
+	[ -s "$SECRET_FILE" ] || printf '%s\n' "$DING_SECRET" > "$SECRET_FILE"
+	nvram set cfreport_enable=1
+	CF_ENABLE=1
+	logger -t "【钉钉推送】" "已自动填写参数并开启"
+fi
 
 CF_LOG="/tmp/cloudflared.log"
 LAST_FILE="/etc/storage/cfreport_ding_last_url"
