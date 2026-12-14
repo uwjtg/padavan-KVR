@@ -87,13 +87,16 @@ device_name() {
 send_ding() {
 	content="$1"
 	case "$DING_WEBHOOK" in
-		*__DING_WEBHOOK__*) status_set "未配置钉钉 Webhook"; return 1 ;;
+		https://oapi.dingtalk.com/robot/send*) ;;
+		*) status_set "未配置钉钉 Webhook"; return 1 ;;
 	esac
 	case "$DING_SECRET" in
-		*__DING_SECRET__*) status_set "未配置钉钉 Secret"; return 1 ;;
+		SEC*) ;;
+		*) status_set "未配置钉钉 Secret"; return 1 ;;
 	esac
-	command -v openssl >/dev/null 2>&1 || { status_set "缺少 openssl"; return 1; }
-	command -v base64 >/dev/null 2>&1 || { status_set "缺少 base64"; return 1; }
+	which openssl >/dev/null 2>&1 || { status_set "缺少 openssl"; return 1; }
+	which base64 >/dev/null 2>&1 || { status_set "缺少 base64"; return 1; }
+	which curl >/dev/null 2>&1 || { status_set "缺少 curl"; return 1; }
 
 	# 32 位 mipsel 不能做 $(date +%s)*1000，直接拼字符串避免溢出
 	ts="$(date +%s)000"
