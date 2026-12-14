@@ -94,6 +94,7 @@ send_ding() {
 		SEC*) ;;
 		*) status_set "未配置钉钉 Secret"; return 1 ;;
 	esac
+	[ "$(nvram get ntp_ready 2>/dev/null)" = "1" ] || { status_set "等待时间同步"; return 1; }
 	which openssl >/dev/null 2>&1 || { status_set "缺少 openssl"; return 1; }
 	which base64 >/dev/null 2>&1 || { status_set "缺少 base64"; return 1; }
 	which curl >/dev/null 2>&1 || { status_set "缺少 curl"; return 1; }
