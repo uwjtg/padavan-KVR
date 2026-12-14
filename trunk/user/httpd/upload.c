@@ -28,6 +28,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/reboot.h>
+#include <sys/vfs.h>
 #include <ctype.h>
 
 #include <image.h>
@@ -382,6 +383,7 @@ do_upload_raw_file(FILE *stream, int clen, const char *boundary, const char *fn,
 	size_t bndr_len;
 	int found = 0;
 	int done = 0;
+	int write_failed = 0;
 
 	snprintf(obj, sizeof(obj), "name=\"%s\"", obj_name);
 	while (clen > 0) {
@@ -427,21 +429,27 @@ do_upload_raw_file(FILE *stream, int clen, const char *boundary, const char *fn,
 
 		p = memmem(buf, have, bndr, bndr_len);
 		if (p) {
-			fwrite(buf, 1, (size_t)(p - buf), fp);
+			size_t w = (size_t)(p - buf);
+			if (fwrite(buf, 1, w, fp) != w)
+				write_failed = 1;
 			done = 1;
 			break;
 		}
 
 		if (have > bndr_len - 1) {
 			size_t w = have - (bndr_len - 1);
-			fwrite(buf, 1, w, fp);
+			if (fwrite(buf, 1, w, fp) != w) {
+				write_failed = 1;
+				break;
+			}
 			memmove(buf, buf + w, bndr_len - 1);
 			have = bndr_len - 1;
 		}
 	}
 
-	fclose(fp);
-	if (!done) {
+	if (fclose(fp) != 0)
+		write_failed = 1;
+	if (!done || write_failed) {
 		unlink(fn);
 		file_upload_slurp(stream, clen);
 		return -1;
@@ -641,6 +649,19 @@ do_file_upload_post(const char *url, FILE *stream, int clen, char *boundary)
 	snprintf(dir, sizeof(dir), "%s", base);
 	mkdir("/etc/storage/bin", 0755);
 	mkdir(dir, 0755);
+
+	{
+		struct statfs sfs;
+		unsigned long long free_bytes = 0;
+
+		if (statfs(dir, &sfs) == 0)
+			free_bytes = (unsigned long long)sfs.f_bavail * (unsigned long long)sfs.f_bsize;
+		if (free_bytes > 0 && free_bytes < (unsigned long long)clen + 256 * 1024) {
+			file_upload_slurp(stream, clen);
+			file_upload_result(0, "存储空间不足，需先清理 /etc/storage", NULL, 0, NULL);
+			return;
+		}
+	}
 
 	snprintf(tmp, sizeof(tmp), "%s/.fileupload.tmp", dir);
 	snprintf(dest, sizeof(dest), "%s/%s", dir, name);
