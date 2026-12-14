@@ -394,7 +394,7 @@ jobs:
         ##################################
         
         # FRPC：保留原有设置；详细用途见插件说明
-        echo "CONFIG_FIRMWARE_INCLUDE_FRPC=y" >> .config  ## FRPC 客户端 约8k
+        echo "CONFIG_FIRMWARE_INCLUDE_FRPC=n" >> .config  ## FRPC 客户端 约8k
         # FRPS：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_FRPS=n" >> .config  ## FRPS 服务端 约8k
         # WIREGUARD：保留原有设置；详细用途见插件说明
@@ -402,7 +402,7 @@ jobs:
         # TUNSAFE：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_TUNSAFE=n" >> .config ## tunsafe（wireguard的TCP方式）
         # ZEROTIER：保留原有设置；详细用途见插件说明
-        echo "CONFIG_FIRMWARE_INCLUDE_ZEROTIER=y" >> .config ## zerotier 约 20k
+        echo "CONFIG_FIRMWARE_INCLUDE_ZEROTIER=n" >> .config ## zerotier 约 20k
         # ALIDDNS：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_ALIDDNS=n" >> .config #阿里DDNS ~20k
         # DDNSTO：保留原有设置；详细用途见插件说明
@@ -413,7 +413,7 @@ jobs:
         echo "CONFIG_FIRMWARE_INCLUDE_NATPIERCE=n" >> .config #皎月连 约20k
         # VNTCLI/VNTS：VNT1 保持内置客户端，不内置服务端
         echo "CONFIG_FIRMWARE_INCLUDE_VNTCLI=y" >> .config #vnt客户端 约80k
-        echo "CONFIG_FIRMWARE_INCLUDE_VNTS=y" >> .config #vnt服务端脚本
+        echo "CONFIG_FIRMWARE_INCLUDE_VNTS=n" >> .config #vnt服务端脚本
         echo "CONFIG_FIRMWARE_INCLUDE_VNTCLI_BIN=y" >> .config
         echo "CONFIG_FIRMWARE_INCLUDE_VNTS_BIN=n" >> .config
         # VNT2：只保留脚本/页面，运行完整版 WEB，不内置任何 CLI
@@ -429,29 +429,29 @@ jobs:
         # LUCKY：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_LUCKY=y" >> .config #LUCKY 约50k
         # CLOUDFLARE：保留原有设置；详细用途见插件说明
-        echo "CONFIG_FIRMWARE_INCLUDE_CLOUDFLARE=y" >> .config #CF-ddns 约50k
+        echo "CONFIG_FIRMWARE_INCLUDE_CLOUDFLARE=n" >> .config #CF-ddns 约50k
         # EASYTIER：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_EASYTIER=n" >> .config #EasyTier 约50k
         
         # ALIST：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_ALIST=n" >> .config #ALIST文件列表 约80k
         # WXSEND：保留原有设置；详细用途见插件说明
-        echo "CONFIG_FIRMWARE_INCLUDE_WXSEND=y" >> .config #微信推送 约50k
+        echo "CONFIG_FIRMWARE_INCLUDE_WXSEND=n" >> .config #微信推送 约50k
         # UUPLUGIN：保留原有设置；详细用途见插件说明
-        echo "CONFIG_FIRMWARE_INCLUDE_UUPLUGIN=y" >> .config #网易UU加速器 约50k
+        echo "CONFIG_FIRMWARE_INCLUDE_UUPLUGIN=n" >> .config #网易UU加速器 约50k
         
         # ALDRIVER：保留原有设置；详细用途见插件说明
-        echo "CONFIG_FIRMWARE_INCLUDE_ALDRIVER=y" >> .config #阿里云盘 约50k
+        echo "CONFIG_FIRMWARE_INCLUDE_ALDRIVER=n" >> .config #阿里云盘 约50k
         sed -i 's/EVM_RESTART_ALDRIVER/EVM_RESTART_VIRTUALHERE/g' ./user/httpd/common.h ./user/httpd/variables.c
         # VIRTUALHERE：保留原有设置；详细用途见插件说明
-        echo "CONFIG_FIRMWARE_INCLUDE_VIRTUALHERE=y" >> .config #virtualhere 约30k 后期需要自行下载可执行文件 在trunk/user/virtualhere 
+        echo "CONFIG_FIRMWARE_INCLUDE_VIRTUALHERE=n" >> .config #virtualhere 约30k 后期需要自行下载可执行文件 在trunk/user/virtualhere
         
         # WYY：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_WYY=n" >> .config #网易云解锁 约80k 已删除 /trunk/user/httpd/common.h
         # BAFA：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_BAFA=n" >> .config #巴法云 约90k
         # CADDY：保留原有设置；详细用途见插件说明
-        echo "CONFIG_FIRMWARE_INCLUDE_CADDY=y" >> .config #在线文件管理服务不占空间(4.0kb左右)
+        echo "CONFIG_FIRMWARE_INCLUDE_CADDY=n" >> .config #在线文件管理服务不占空间(4.0kb左右)
         # SMARTDNS：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_SMARTDNS=n" >> .config #smartdns
         # ADGUARDHOME：保留原有设置；详细用途见插件说明

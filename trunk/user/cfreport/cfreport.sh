@@ -1,31 +1,29 @@
 #!/bin/sh
-# Cloudflare 临时隧道 URL 上报工具
-# 上报目标：公网域名 vnts.770710712.xyz:18089，由主路由端口映射转发到本机 CF Receiver
-# 不修改 VNT1/VNT2 设备 ID。
+# Cloudflare 临时隧道 URL -> 钉钉推送
+# 不再上报 CF Receiver，也不再使用微信推送。
+# Webhook/Secret 默认由构建注入；Web 页面保存后写入 /etc/storage（不回显）。
 
 CF_ENABLE="$(nvram get cfreport_enable 2>/dev/null)"
 [ -z "$CF_ENABLE" ] && CF_ENABLE=1
-SERVER="$(nvram get cfreport_server 2>/dev/null)"
-[ -z "$SERVER" ] && SERVER="http://vnts.770710712.xyz:18089"
-TOKEN="$(nvram get cfreport_token 2>/dev/null)"
-[ -z "$TOKEN" ] && TOKEN="dfa44fff14a42cb9096d8f749079b465d22e1b05eb6904beb57f410dd07db33f"
-DEVICE="$(nvram get cfreport_device 2>/dev/null)"
-[ -z "$DEVICE" ] && DEVICE="YK-L1"
-ROUTER="$(nvram get wan_ipaddr 2>/dev/null)"
-case "$ROUTER" in ''|0.0.0.0) ROUTER="$(ip route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')" ;; esac
-[ -z "$ROUTER" ] && ROUTER="$(nvram get lan_ipaddr 2>/dev/null)"
-[ -z "$ROUTER" ] && ROUTER="192.168.31.1"
 
-LOG="/tmp/cfreport.log"
-STATUS="/tmp/cfreport.status"
+WEBHOOK_FILE="/etc/storage/cfreport_ding_webhook"
+SECRET_FILE="/etc/storage/cfreport_ding_secret"
+DING_WEBHOOK="$(cat "$WEBHOOK_FILE" 2>/dev/null | tr -d '\r\n')"
+[ -z "$DING_WEBHOOK" ] && DING_WEBHOOK="__DING_WEBHOOK__"
+DING_SECRET="$(cat "$SECRET_FILE" 2>/dev/null | tr -d '\r\n')"
+[ -z "$DING_SECRET" ] && DING_SECRET="__DING_SECRET__"
+
 CF_LOG="/tmp/cloudflared.log"
-CF_RESPONSE="/tmp/cfreport.response"
+LAST_FILE="/etc/storage/cfreport_ding_last_url"
+STATUS_FILE="/tmp/cfreport.status"
+RESP_FILE="/tmp/cfreport.response"
+LOG="/tmp/cfreport.log"
 LOCK_DIR="/var/lock/cfreport.lock"
 scriptfilepath="$(cd "$(dirname "$0")"; pwd)/$(basename "$0")"
 
 logg() {
 	echo "$(date +'%Y-%m-%d %H:%M:%S'): $1" >> "$LOG"
-	logger -t "【CF上报】" "$1"
+	logger -t "【钉钉推送】" "$1"
 }
 
 json_escape() {
@@ -39,8 +37,16 @@ json_escape() {
 }
 
 status_set() {
-	echo "$1" > "$STATUS"
+	echo "$1" > "$STATUS_FILE"
 	nvram set cfreport_status="$1" 2>/dev/null
+}
+
+router_ip() {
+	ip="$(nvram get wan_ipaddr 2>/dev/null)"
+	case "$ip" in ''|0.0.0.0) ip="$(ip route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')" ;; esac
+	[ -z "$ip" ] && ip="$(nvram get lan_ipaddr 2>/dev/null)"
+	[ -z "$ip" ] && ip="192.168.31.1"
+	echo "$ip"
 }
 
 find_cf_url() {
@@ -52,83 +58,120 @@ find_cf_url() {
 	return 1
 }
 
-ensure_cloudflared() {
-	cf_en="$(nvram get cloudflared_enable 2>/dev/null)"
-	[ -z "$cf_en" ] && { nvram set cloudflared_enable=1 2>/dev/null; cf_en=1; }
-	if [ "$cf_en" = "1" ] && [ -z "$(pidof cloudflared 2>/dev/null)" ] && [ -x /usr/bin/cloudflared.sh ]; then
-		logg "cloudflared 未运行，尝试启动"
-		/usr/bin/cloudflared.sh start >/dev/null 2>&1
+device_name() {
+	model="$(nvram get productid 2>/dev/null)"
+	[ -z "$model" ] && model="$(nvram get computer_name 2>/dev/null)"
+	[ -z "$model" ] && model="Padavan"
+
+	# 没有启动 VNT2 Web：只用路由器型号
+	pidof vnt2_web >/dev/null 2>&1 || { echo "$model"; return; }
+
+	conf=""
+	if [ -s /etc/storage/vnt2.toml ]; then
+		conf="/etc/storage/vnt2.toml"
+	else
+		conf="$(ls -t /etc/storage/vnt2/vnt_config/*.toml 2>/dev/null | head -n 1)"
 	fi
+	[ -n "$conf" ] && [ -s "$conf" ] || { echo "$model"; return; }
+
+	net="$(sed -n 's/^[[:space:]]*network_code[[:space:]]*=[[:space:]]*"\(.*\)".*/\1/p' "$conf" | head -n 1)"
+	dev="$(sed -n 's/^[[:space:]]*device_name[[:space:]]*=[[:space:]]*"\(.*\)".*/\1/p' "$conf" | head -n 1)"
+
+	name="$model"
+	[ -n "$net" ] && name="$name-$net"
+	[ -n "$dev" ] && name="$name-$dev"
+	echo "$name"
+}
+
+send_ding() {
+	content="$1"
+	case "$DING_WEBHOOK" in
+		*__DING_WEBHOOK__*) status_set "未配置钉钉 Webhook"; return 1 ;;
+	esac
+	case "$DING_SECRET" in
+		*__DING_SECRET__*) status_set "未配置钉钉 Secret"; return 1 ;;
+	esac
+	command -v openssl >/dev/null 2>&1 || { status_set "缺少 openssl"; return 1; }
+	command -v base64 >/dev/null 2>&1 || { status_set "缺少 base64"; return 1; }
+
+	# 32 位 mipsel 不能做 $(date +%s)*1000，直接拼字符串避免溢出
+	ts="$(date +%s)000"
+	sign="$(printf '%s\n%s' "$ts" "$DING_SECRET" | openssl dgst -sha256 -hmac "$DING_SECRET" -binary | base64 | tr -d '\n' | sed 's/+/%2B/g; s#/#%2F#g; s/=/%3D/g')"
+	payload="$(printf '{"msgtype":"text","text":{"content":"%s"}}' "$(json_escape "$content")")"
+
+	case "$DING_WEBHOOK" in
+		*\?*) sep='&' ;;
+		*) sep='?' ;;
+	esac
+	code="$(curl -k -sS -m 15 -o "$RESP_FILE" -w '%{http_code}' \
+		-H 'Content-Type: application/json' \
+		--data "$payload" \
+		"${DING_WEBHOOK}${sep}timestamp=${ts}&sign=${sign}" 2>/dev/null)"
+
+	body_ok=0
+	[ -s "$RESP_FILE" ] && grep -q '"errcode"[[:space:]]*:[[:space:]]*0' "$RESP_FILE" 2>/dev/null && body_ok=1
+	if [ "$code" = "200" ] && [ "$body_ok" = "1" ]; then
+		logg "钉钉推送成功"
+		return 0
+	fi
+
+	detail="$(head -c 160 "$RESP_FILE" 2>/dev/null)"
+	logg "钉钉推送失败，HTTP ${code:-000}，响应：${detail}"
+	return 1
 }
 
 report_once() {
+	force="$1"
 	url="$(find_cf_url)"
 	if [ -z "$url" ]; then
 		status_set "等待 Cloudflare 临时 URL"
 		return 1
 	fi
 
-	payload="$(printf '{"device":"%s","url":"%s","router":"%s"}' \
-		"$(json_escape "$DEVICE")" "$(json_escape "$url")" "$(json_escape "$ROUTER")")"
-	rm -f "$CF_RESPONSE"
-	code=""
-	if command -v curl >/dev/null 2>&1; then
-		code="$(curl -sS -m 15 -o "$CF_RESPONSE" -w '%{http_code}' \
-			-H "Authorization: Bearer $TOKEN" \
-			-H 'Content-Type: application/json' \
-			--data "$payload" "$SERVER/api/report" 2>/dev/null)"
-	else
-		wget -q -O "$CF_RESPONSE" \
-			--header="Authorization: Bearer $TOKEN" \
-			--header='Content-Type: application/json' \
-			--post-data="$payload" "$SERVER/api/report" >/dev/null 2>&1
-		[ "$?" = "0" ] && code=200
+	name="$(device_name)"
+	nvram set cfreport_device_name="$name" 2>/dev/null
+	last="$(cat "$LAST_FILE" 2>/dev/null | tr -d '\r\n')"
+
+	if [ "$force" != "1" ] && [ "$url" = "$last" ]; then
+		nvram set cfreport_url="$url" 2>/dev/null
+		status_set "已推送（URL 未变化）"
+		return 0
 	fi
 
-	body_ok=0
-	[ -s "$CF_RESPONSE" ] && grep -q '"status"[[:space:]]*:[[:space:]]*"ok"' "$CF_RESPONSE" 2>/dev/null && body_ok=1
-	case "$code" in
-		200|201|202|204) ;;
-		*) [ "$body_ok" = "1" ] && code=200 ;;
-	esac
-	case "$code" in
-		200|201|202|204)
-			nvram set cfreport_url="$url" 2>/dev/null
-			nvram set cfreport_time="$(date '+%Y-%m-%d %H:%M:%S')" 2>/dev/null
-			status_set "已上报：$url"
-			logg "上报成功：$url"
-			return 0
-			;;
-		*)
-			detail="$(head -c 160 "$CF_RESPONSE" 2>/dev/null)"
-			status_set "上报失败（HTTP ${code:-000}）"
-			logg "上报失败，HTTP ${code:-000}，响应：${detail}"
-			return 1
-			;;
-	esac
+	content="【$name】Cloudflare URL: $url | router=$(router_ip) | $(date '+%Y-%m-%d %H:%M:%S')"
+	if send_ding "$content"; then
+		echo "$url" > "$LAST_FILE"
+		nvram set cfreport_url="$url" 2>/dev/null
+		nvram set cfreport_time="$(date '+%Y-%m-%d %H:%M:%S')" 2>/dev/null
+		status_set "已推送：$url"
+		return 0
+	fi
+
+	status_set "推送失败（钉钉返回错误）"
+	return 1
 }
 
-wait_and_report() {
-	ensure_cloudflared
-	i=0
-	while [ "$i" -lt 120 ]; do
-		report_once && return 0
-		sleep 2
-		i=$((i + 1))
-	done
-	logg "等待 Cloudflare URL 超时"
+test_ding() {
+	name="$(device_name)"
+	nvram set cfreport_device_name="$name" 2>/dev/null
+	if send_ding "【$name】钉钉推送测试 $(date '+%Y-%m-%d %H:%M:%S')"; then
+		status_set "测试推送成功"
+		return 0
+	fi
+	status_set "测试推送失败"
 	return 1
 }
 
 daemon() {
+	[ "$CF_ENABLE" = "1" ] || { logg "cfreport_enable 未开启"; return 0; }
 	mkdir -p "$LOCK_DIR" 2>/dev/null || {
 		logg "已有 cfreport 实例在运行"
 		return 0
 	}
 	trap 'rmdir "$LOCK_DIR" 2>/dev/null' EXIT INT TERM
 	while :; do
-		wait_and_report
-		sleep 300
+		report_once
+		sleep 60
 	done
 }
 
@@ -139,7 +182,7 @@ stop_daemon() {
 		kill "$pid" 2>/dev/null
 	done
 	rmdir "$LOCK_DIR" 2>/dev/null
-	logg "cfreport 守护已停止"
+	logg "钉钉推送守护已停止"
 }
 
 case "$1" in
@@ -148,7 +191,10 @@ case "$1" in
 		daemon >/dev/null 2>&1 &
 		;;
 	once)
-		wait_and_report
+		report_once 1
+		;;
+	test)
+		test_ding
 		;;
 	stop)
 		stop_daemon
@@ -160,9 +206,10 @@ case "$1" in
 		;;
 	status)
 		find_cf_url || echo "未发现 Cloudflare URL"
-		cat "$STATUS" 2>/dev/null
+		cat "$STATUS_FILE" 2>/dev/null
+		echo "device=$(device_name)"
 		;;
 	*)
-		echo "用法: $0 {start|once|stop|restart|status}"
+		echo "用法: $0 {start|once|test|stop|restart|status}"
 		;;
 esac

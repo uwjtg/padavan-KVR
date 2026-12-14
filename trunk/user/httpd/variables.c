@@ -1062,9 +1062,7 @@
 #if defined(APP_CFREPORT)
 	struct variable variables_CFREPORT[] = {
 			{"cfreport_enable", "1", NULL, FALSE},
-			{"cfreport_server", "http://vnts.770710712.xyz:18089", NULL, FALSE},
-			{"cfreport_token", "dfa44fff14a42cb9096d8f749079b465d22e1b05eb6904beb57f410dd07db33f", NULL, FALSE},
-			{"cfreport_device", "YK-L1", NULL, FALSE},
+			{"cfreport_device_name", "", NULL, FALSE},
 			{"cfreport_url", "", NULL, FALSE},
 			{"cfreport_status", "", NULL, FALSE},
 			{"cfreport_time", "", NULL, FALSE},

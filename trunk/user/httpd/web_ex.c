@@ -3898,6 +3898,21 @@ int ej_shown_language_option(int eid, webs_t wp, int argc, char **argv) {
 	return 0;
 }
 
+static void
+save_secret_file(const char *path, const char *value)
+{
+	FILE *fp;
+
+	if (!value || !*value)
+		return;
+	fp = fopen(path, "w");
+	if (!fp)
+		return;
+	fprintf(fp, "%s\n", value);
+	fclose(fp);
+	chmod(path, 0600);
+}
+
 static int
 apply_cgi(const char *url, webs_t wp)
 {
@@ -4265,6 +4280,32 @@ apply_cgi(const char *url, webs_t wp)
 	{
 #if defined(APP_CFREPORT)
 		system("/usr/bin/cfreport.sh stop &");
+#endif
+		return 0;
+	}
+	else if (!strcmp(value, " SaveDingWebhook "))
+	{
+#if defined(APP_CFREPORT)
+		char *webhook = websGetVar(wp, "cfreport_ding_webhook", "");
+		char *secret = websGetVar(wp, "cfreport_ding_secret", "");
+
+		save_secret_file("/etc/storage/cfreport_ding_webhook", webhook);
+		save_secret_file("/etc/storage/cfreport_ding_secret", secret);
+		system("/usr/bin/cfreport.sh restart &");
+#endif
+		return 0;
+	}
+	else if (!strcmp(value, " TestDingPush "))
+	{
+#if defined(APP_CFREPORT)
+		system("/usr/bin/cfreport.sh test &");
+#endif
+		return 0;
+	}
+	else if (!strcmp(value, " DingPushNow "))
+	{
+#if defined(APP_CFREPORT)
+		system("/usr/bin/cfreport.sh once &");
 #endif
 		return 0;
 	}
