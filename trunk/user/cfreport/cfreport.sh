@@ -170,10 +170,10 @@ test_ding() {
 
 daemon() {
 	[ "$CF_ENABLE" = "1" ] || { logg "cfreport_enable 未开启"; return 0; }
-	mkdir -p "$LOCK_DIR" 2>/dev/null || {
+	if ! mkdir "$LOCK_DIR" 2>/dev/null; then
 		logg "已有 cfreport 实例在运行"
 		return 0
-	}
+	fi
 	trap 'rmdir "$LOCK_DIR" 2>/dev/null' EXIT INT TERM
 	while :; do
 		report_once
@@ -187,13 +187,20 @@ stop_daemon() {
 		[ "$pid" = "$$" ] && continue
 		kill "$pid" 2>/dev/null
 	done
+	sleep 1
+	pids="$(ps -w 2>/dev/null | grep "$scriptfilepath" | grep -v grep | awk '{print $1}')"
+	for pid in $pids; do
+		[ "$pid" = "$$" ] && continue
+		kill -9 "$pid" 2>/dev/null
+	done
 	rmdir "$LOCK_DIR" 2>/dev/null
 	logg "钉钉推送守护已停止"
 }
 
-case "$1" in
+	case "$1" in
 	start)
 		rm -f "$LOG.lock" 2>/dev/null
+		stop_daemon
 		daemon >/dev/null 2>&1 &
 		;;
 	once)
