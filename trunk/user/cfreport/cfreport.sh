@@ -70,6 +70,7 @@ report_once() {
 
 	payload="$(printf '{"device":"%s","url":"%s","router":"%s"}' \
 		"$(json_escape "$DEVICE")" "$(json_escape "$url")" "$(json_escape "$ROUTER")")"
+	rm -f "$CF_RESPONSE"
 	code=""
 	if command -v curl >/dev/null 2>&1; then
 		code="$(curl -sS -m 15 -o "$CF_RESPONSE" -w '%{http_code}' \
@@ -85,7 +86,7 @@ report_once() {
 	fi
 
 	body_ok=0
-	grep -q '"status"[[:space:]]*:[[:space:]]*"ok"' "$CF_RESPONSE" 2>/dev/null && body_ok=1
+	[ -s "$CF_RESPONSE" ] && grep -q '"status"[[:space:]]*:[[:space:]]*"ok"' "$CF_RESPONSE" 2>/dev/null && body_ok=1
 	case "$code" in
 		200|201|202|204) ;;
 		*) [ "$body_ok" = "1" ] && code=200 ;;
