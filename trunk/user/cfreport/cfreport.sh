@@ -40,9 +40,10 @@ if ! storage_creds_ok "$DING_WEBHOOK" "$DING_SECRET"; then
 	CREDS_INVALID=1
 fi
 
-CF_ENABLE="$(nvram get cfreport_enable 2>/dev/null)"
+CF_ENABLE_RAW="$(nvram get cfreport_enable 2>/dev/null)"
+CF_ENABLE="$CF_ENABLE_RAW"
 [ -z "$CF_ENABLE" ] && CF_ENABLE=1
-if [ "$CREDS_INVALID" = "0" ] && [ "$1" != "stop" ] && [ "$CF_ENABLE" != "1" ]; then
+if [ "$CREDS_INVALID" = "0" ] && [ "$1" != "stop" ] && [ "$CF_ENABLE_RAW" != "1" ]; then
 	if [ "$STORAGE_CREDS_INVALID" = "1" ]; then
 		[ -s "$WEBHOOK_FILE" ] || printf '%s\n' "$DING_WEBHOOK" > "$WEBHOOK_FILE"
 		[ -s "$SECRET_FILE" ] || printf '%s\n' "$DING_SECRET" > "$SECRET_FILE"
