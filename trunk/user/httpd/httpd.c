@@ -907,6 +907,7 @@ static void
 handle_request(FILE *conn_fp, const conn_item_t *item)
 {
 	char line[4096];
+	char handler_url[4096];
 	char *method, *path, *protocol, *authorization, *boundary;
 	char *cur, *end, *cp, *file, *query;
 	int len, login_state, method_id, do_logout, do_wxsend, clen = 0;
@@ -1105,8 +1106,13 @@ handle_request(FILE *conn_fp, const conn_item_t *item)
 	}
 
 	if (method_id == HTTP_METHOD_POST) {
+		if (query)
+			snprintf(handler_url, sizeof(handler_url), "%s?%s", file, query);
+		else
+			snprintf(handler_url, sizeof(handler_url), "%s", file);
+
 		if (handler->input)
-			handler->input(file, conn_fp, clen, boundary);
+			handler->input(handler_url, conn_fp, clen, boundary);
 		else
 			eat_post_data(conn_fp, clen);
 		try_pull_data(conn_fp, item->fd);

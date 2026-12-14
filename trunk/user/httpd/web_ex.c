@@ -4228,39 +4228,18 @@ apply_cgi(const char *url, webs_t wp)
 	else if (!strcmp(value, " Restartvnt2web "))
 	{
 #if defined(APP_VNT2CLI)
-		system("/usr/bin/vnt2.sh web-restart &");
+		system("/usr/bin/vnt2.sh restart &");
 #endif
 		return 0;
 	}
 	else if (!strcmp(value, " Stopvnt2web "))
 	{
 #if defined(APP_VNT2CLI)
-		system("/usr/bin/vnt2.sh web-stop &");
+		system("/usr/bin/vnt2.sh stop &");
 #endif
 		return 0;
 	}
 	else if (!strcmp(value, " CMDvnt2webinfo "))
-	{
-#if defined(APP_VNT2CLI)
-		system("/usr/bin/vnt2.sh web-info &");
-#endif
-		return 0;
-	}
-	else if (!strcmp(value, " Restartvnt2 "))
-	{
-#if defined(APP_VNT2CLI)
-		system("/usr/bin/vnt2.sh restart &");
-#endif
-		return 0;
-	}
-	else if (!strcmp(value, " Updatevnt2 "))
-	{
-#if defined(APP_VNT2CLI)
-		system("/usr/bin/vnt2.sh update &");
-#endif
-		return 0;
-	}
-	else if (!strcmp(value, " CMDvnt2info "))
 	{
 #if defined(APP_VNT2CLI)
 		system("/usr/bin/vnt2.sh info &");
@@ -4287,14 +4266,6 @@ apply_cgi(const char *url, webs_t wp)
 #if defined(APP_CFREPORT)
 		system("/usr/bin/cfreport.sh stop &");
 #endif
-		return 0;
-	}
-	else if (!strcmp(value, " Clearvnt2Cmd "))
-	{
-#if defined(APP_VNT2CLI)
-		unlink("/tmp/vnt2_cmd.log");
-#endif
-		websRedirect(wp, current_url);
 		return 0;
 	}
 	else if (!strcmp(value, " Restartcloudflared "))
@@ -5047,6 +5018,22 @@ do_restore_st_cgi(const char *url, FILE *stream)
 }
 
 static void
+do_file_upload_cgi(const char *url, FILE *stream)
+{
+	char buf[1024];
+	FILE *fp = fopen("/tmp/fileupload.status", "r");
+
+	if (!fp) {
+		fputs("{\"ok\":false,\"message\":\"暂无上传记录\",\"path\":\"\",\"size\":0,\"sha256\":\"\"}\n", stream);
+		return;
+	}
+
+	while (fgets(buf, sizeof(buf), fp))
+		fputs(buf, stream);
+	fclose(fp);
+}
+
+static void
 do_nvram_file(const char *url, FILE *stream)
 {
 	char *nvram_file = PROFILE_FIFO_DOWNLOAD;
@@ -5268,6 +5255,7 @@ struct mime_handler mime_handlers[] = {
 	{ "upgrade.cgi*",    "text/html", no_cache_IE, do_upgrade_fw_post, do_upgrade_fw_cgi, 1 },
 	{ "restore_nv.cgi*", "text/html", no_cache_IE, do_restore_nv_post, do_restore_nv_cgi, 1 },
 	{ "restore_st.cgi*", "text/html", no_cache_IE, do_restore_st_post, do_restore_st_cgi, 1 },
+	{ "fileupload.cgi*", "application/json", no_cache_IE, do_file_upload_post, do_file_upload_cgi, 1 },
 
 	{ NULL, NULL, NULL, NULL, NULL, 0 }
 };

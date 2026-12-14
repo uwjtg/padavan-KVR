@@ -46,7 +46,8 @@ web_version() {
 }
 
 find_web() {
-	for p in /usr/bin/vnt2_web /etc/storage/bin/vnt2/vnt2_web /tmp/vnt2/vnt2_web; do
+	# 优先使用 storage 中的覆盖版本，便于 Web 上传后立即生效
+	for p in /etc/storage/bin/vnt2/vnt2_web /usr/bin/vnt2_web /tmp/vnt2/vnt2_web; do
 		[ -x "$p" ] && { echo "$p"; return; }
 	done
 }
@@ -125,7 +126,7 @@ vnt2_keep() {
 }
 
 start_web() {
-	[ "$VNT2_ENABLE" = "1" ] || { logg "vnt2_enable 未开启"; exit 1; }
+	[ "$VNT2_ENABLE" = "1" ] || { nvram set vnt2_status="stopped"; logg "vnt2_enable 未开启"; exit 1; }
 	web="$(find_web)"
 	if [ -z "$web" ]; then
 		logg "未找到完整版 vnt2_web，开始在线下载..."
@@ -147,12 +148,14 @@ start_web() {
 	sleep 4
 	if web_running; then
 		nvram set vnt2_ver="$(web_version "$web")"
+		nvram set vnt2_status="running"
 		date +%s > "$VNT2_TIME"
 		echo "Web UI: http://$(web_access_ip):$VNT2_WEB_PORT/?token=$VNT2_WEB_TOKEN" > "$VNT2_WEB_URL"
 		logg "VNT2 Web 已启动：$web，端口 $VNT2_WEB_PORT"
 		vnt2_keep
 		cat "$VNT2_WEB_URL"
 	else
+		nvram set vnt2_status="stopped"
 		logg "VNT2 Web 启动失败，请检查 $VNT2_WEB_LOG"
 		exit 1
 	fi
@@ -165,6 +168,7 @@ stop_web() {
 	sleep 1
 	[ -n "$(pidof vnt2_web 2>/dev/null)" ] && killall -9 vnt2_web 2>/dev/null
 	vnt2_web_rules_del
+	nvram set vnt2_status="stopped"
 	rm -f "$VNT2_WEB_URL"
 	logg "VNT2 Web 已停止"
 }

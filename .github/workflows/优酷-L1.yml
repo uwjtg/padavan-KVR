@@ -420,7 +420,7 @@ jobs:
         echo "CONFIG_FIRMWARE_INCLUDE_VNT2CLI=y" >> .config
         echo "CONFIG_FIRMWARE_INCLUDE_VNT2CLI_BIN=n" >> .config
         echo "CONFIG_FIRMWARE_INCLUDE_VNT2CLIMINI_BIN=n" >> .config
-        echo "CONFIG_FIRMWARE_INCLUDE_VNT2CTRL_BIN=y" >> .config
+        echo "CONFIG_FIRMWARE_INCLUDE_VNT2CTRL_BIN=n" >> .config
         echo "CONFIG_FIRMWARE_INCLUDE_VNT2WEB_BIN=y" >> .config
         # Cloudflared 临时隧道 + 本机 URL 上报；CF 转码/短码已移除
         echo "CONFIG_FIRMWARE_INCLUDE_CLOUDFLARED_BIN=y" >> .config
@@ -485,19 +485,11 @@ jobs:
           sudo curl -fL -o /tmp/vnts "https://github.com/lmq8267/vnts/releases/latest/download/vnts_mipsel-unknown-linux-musl"
           sudo install -m 0755 /tmp/vnts user/vnts/bin/vnts
         fi
-        if grep -qE 'CONFIG_FIRMWARE_INCLUDE_VNT2(CTRL|WEB)_BIN=y' .config; then
+        if grep -q 'CONFIG_FIRMWARE_INCLUDE_VNT2WEB_BIN=y' .config; then
           sudo mkdir -p user/vnt2cli/bin /tmp/vnt2bin
           sudo curl -fL -o /tmp/vnt2.zip "https://github.com/vnt-dev/vnt/releases/download/v2.0.13/vnt2-mipsel-unknown-linux-musl-v2.0.13.zip"
-          for name in vnt2_ctrl vnt2_web; do
-            case "$name" in
-              vnt2_ctrl) key=CONFIG_FIRMWARE_INCLUDE_VNT2CTRL_BIN ;;
-              vnt2_web) key=CONFIG_FIRMWARE_INCLUDE_VNT2WEB_BIN ;;
-            esac
-            if grep -q "$key=y" .config; then
-              sudo unzip -o -j /tmp/vnt2.zip "$name" -d /tmp/vnt2bin
-              sudo install -m 0755 "/tmp/vnt2bin/$name" "user/vnt2cli/bin/$name"
-            fi
-          done
+          sudo unzip -o -j /tmp/vnt2.zip vnt2_web -d /tmp/vnt2bin
+          sudo install -m 0755 /tmp/vnt2bin/vnt2_web user/vnt2cli/bin/vnt2_web
         fi
         if grep -q 'CONFIG_FIRMWARE_INCLUDE_CLOUDFLARED_BIN=y' .config; then
           sudo mkdir -p user/cloudflared/bin

@@ -24,58 +24,87 @@
 <script type="text/javascript" src="/help_b.js"></script>
 <style>
 /* VNT2 WEB 页面专用样式，仅作用于 #vnt2_app 内元素 */
-#vnt2_app { color: #303440; font-size: 13px; line-height: 1.55; }
+#vnt2_app {
+	--vnt2-bg: #e7edf6;
+	--vnt2-card: #eef3fa;
+	--vnt2-card-soft: #f8fbff;
+	--vnt2-text: #111827;
+	--vnt2-muted: #667085;
+	--vnt2-line: rgba(120, 137, 160, .22);
+	--vnt2-primary: #1677ff;
+	--vnt2-primary-soft: rgba(22, 119, 255, .13);
+	--vnt2-danger: #b42318;
+	--vnt2-success: #157347;
+	--vnt2-shadow: 10px 10px 24px rgba(135, 150, 174, .22), -10px -10px 24px rgba(255, 255, 255, .92);
+	--vnt2-inset: inset 7px 7px 16px rgba(135, 150, 174, .22), inset -7px -7px 16px rgba(255, 255, 255, .9);
+	background: var(--vnt2-bg);
+	border-radius: 18px;
+	padding: 18px;
+	color: var(--vnt2-text);
+	font-size: 13px;
+	line-height: 1.55;
+}
 #vnt2_app *, #vnt2_app *:before, #vnt2_app *:after { -webkit-box-sizing: border-box; box-sizing: border-box; }
-#vnt2_app a { color: #2c6ecb; text-decoration: none; }
+#vnt2_app a { color: var(--vnt2-primary); text-decoration: none; }
 #vnt2_app a:hover { text-decoration: underline; }
-#vnt2_app .vnt2-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; padding: 5px; background: #eef1f7; border-radius: 999px; width: fit-content; max-width: 100%; }
-#vnt2_app .vnt2-tab { display: inline-block; border: 0; border-radius: 999px; padding: 7px 18px; color: #4a5262; background: transparent; cursor: pointer; font: inherit; font-weight: 600; transition: background .15s, color .15s; }
-#vnt2_app .vnt2-tab:hover { color: #2c6ecb; background: #e2e9f6; text-decoration: none; }
-#vnt2_app .vnt2-tab.active { color: #fff; background: #3d6fd2; box-shadow: 0 2px 6px rgba(61,111,210,.35); }
+#vnt2_app .vnt2-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 16px; }
+#vnt2_app .vnt2-eyebrow { color: var(--vnt2-primary); font-size: 11px; font-weight: 800; letter-spacing: .08em; }
+#vnt2_app .vnt2-hero h1 { margin: 2px 0 4px; font-size: 23px; line-height: 1.2; color: #020617; }
+#vnt2_app .vnt2-hero p { margin: 0; color: var(--vnt2-muted); }
+#vnt2_app .vnt2-hero-status { display: flex; align-items: center; gap: 8px; }
+#vnt2_app .vnt2-tabs { display: flex; flex-wrap: nowrap; gap: 6px; margin: 0 0 16px; padding: 6px; background: var(--vnt2-bg); border-radius: 16px; box-shadow: var(--vnt2-inset); width: max-content; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+#vnt2_app .vnt2-tab { display: inline-block; border: 0; border-radius: 10px; padding: 7px 16px; color: #344054; background: var(--vnt2-card); box-shadow: 5px 5px 12px rgba(135, 150, 174, .22), -5px -5px 12px rgba(255, 255, 255, .9); cursor: pointer; font: inherit; font-weight: 800; white-space: nowrap; transition: background .15s, color .15s, box-shadow .15s; }
+#vnt2_app .vnt2-tab:hover { color: var(--vnt2-primary); text-decoration: none; }
+#vnt2_app .vnt2-tab.active { color: var(--vnt2-primary); background: var(--vnt2-card); box-shadow: var(--vnt2-inset); }
 #vnt2_app .vnt2-panel { display: none; animation: vnt2Fade .18s ease-in; }
 #vnt2_app .vnt2-panel.active { display: block; }
 @keyframes vnt2Fade { from { opacity: .4; } to { opacity: 1; } }
 #vnt2_app .vnt2-grid { display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch; }
-#vnt2_app .vnt2-card { flex: 1 1 320px; min-width: 280px; background: #fff; border: 1px solid #e4e8f0; border-radius: 12px; box-shadow: 0 2px 10px rgba(30,45,80,.08); padding: 18px 20px; margin-bottom: 16px; }
+#vnt2_app .vnt2-card { flex: 1 1 340px; min-width: 280px; background: var(--vnt2-card); border: 1px solid var(--vnt2-line); border-radius: 16px; box-shadow: var(--vnt2-shadow); padding: 18px 20px; margin-bottom: 16px; }
 #vnt2_app .vnt2-card.wide { flex-basis: 100%; }
-#vnt2_app .vnt2-card h3 { margin: 0 0 12px; font-size: 15px; font-weight: 700; color: #273349; padding-bottom: 9px; border-bottom: 1px solid #edf0f5; }
-#vnt2_app .vnt2-card h3 .vnt2-sub { font-size: 12px; font-weight: 400; color: #8791a3; margin-left: 8px; }
+#vnt2_app .vnt2-card h3 { margin: 0 0 13px; font-size: 15px; font-weight: 800; color: #020617; }
+#vnt2_app .vnt2-card h3 .vnt2-sub { font-size: 12px; font-weight: 500; color: var(--vnt2-muted); margin-left: 8px; }
 #vnt2_app .vnt2-kv { width: 100%; border-collapse: collapse; }
-#vnt2_app .vnt2-kv th, #vnt2_app .vnt2-kv td { padding: 8px 6px; border-bottom: 1px solid #f0f2f7; text-align: left; vertical-align: top; }
+#vnt2_app .vnt2-kv th, #vnt2_app .vnt2-kv td { padding: 8px 6px; border-bottom: 1px solid var(--vnt2-line); text-align: left; vertical-align: top; }
 #vnt2_app .vnt2-kv tr:last-child th, #vnt2_app .vnt2-kv tr:last-child td { border-bottom: 0; }
-#vnt2_app .vnt2-kv th { width: 34%; color: #6b7589; font-weight: 500; white-space: nowrap; }
-#vnt2_app .vnt2-kv td { color: #2b3445; word-break: break-all; }
-#vnt2_app .vnt2-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #eef1f7; color: #677184; }
-#vnt2_app .vnt2-badge.on { background: #e4f7eb; color: #1a8a4b; }
-#vnt2_app .vnt2-badge.off { background: #fdeaea; color: #c13a3a; }
-#vnt2_app .vnt2-badge.info { background: #e8f1fd; color: #2c6ecb; }
-#vnt2_app .vnt2-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-#vnt2_app .vnt2-btn { border: 1px solid #d4dbe8; border-radius: 8px; background: #fff; color: #374259; padding: 6px 14px; font: inherit; font-weight: 600; cursor: pointer; transition: filter .15s; }
-#vnt2_app .vnt2-btn:hover { filter: brightness(.96); text-decoration: none; color: #374259; }
-#vnt2_app .vnt2-btn.primary { border-color: #3d6fd2; background: #3d6fd2; color: #fff; }
-#vnt2_app .vnt2-btn.primary:hover { color: #fff; }
-#vnt2_app .vnt2-btn.success { border-color: #25a55f; background: #25a55f; color: #fff; }
+#vnt2_app .vnt2-kv th { width: 32%; color: var(--vnt2-muted); font-weight: 700; white-space: nowrap; }
+#vnt2_app .vnt2-kv td { color: #1f2937; word-break: break-all; }
+#vnt2_app .vnt2-badge { display: inline-block; padding: 3px 11px; border-radius: 999px; font-size: 12px; font-weight: 800; background: #e7edf6; color: #667085; }
+#vnt2_app .vnt2-badge.on { background: #dcfce7; color: var(--vnt2-success); }
+#vnt2_app .vnt2-badge.off { background: #fee4e2; color: var(--vnt2-danger); }
+#vnt2_app .vnt2-badge.info { background: var(--vnt2-primary-soft); color: var(--vnt2-primary); }
+#vnt2_app .vnt2-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 13px; }
+#vnt2_app .vnt2-btn { border: 0; border-radius: 10px; background: var(--vnt2-card); color: #344054; padding: 8px 15px; font: inherit; font-weight: 800; cursor: pointer; box-shadow: 6px 6px 14px rgba(135, 150, 174, .24), -6px -6px 14px rgba(255, 255, 255, .9); transition: filter .15s, color .15s; }
+#vnt2_app .vnt2-btn:hover { color: var(--vnt2-primary); text-decoration: none; }
+#vnt2_app .vnt2-btn.primary { background: var(--vnt2-primary); color: #fff; box-shadow: 0 8px 18px rgba(22, 119, 255, .3); }
+#vnt2_app .vnt2-btn.primary:hover { color: #fff; filter: brightness(.96); }
+#vnt2_app .vnt2-btn.success { background: var(--vnt2-success); color: #fff; box-shadow: 0 8px 18px rgba(21, 115, 71, .25); }
 #vnt2_app .vnt2-btn.success:hover { color: #fff; }
-#vnt2_app .vnt2-btn.danger { border-color: #d9534f; background: #fff; color: #c13a3a; }
-#vnt2_app .vnt2-btn.danger:hover { color: #c13a3a; }
-#vnt2_app .vnt2-btn.small { padding: 4px 10px; font-size: 12px; }
-#vnt2_app .vnt2-hint { margin: 10px 0 0; color: #8791a3; font-size: 12px; }
-#vnt2_app .vnt2-note { border-radius: 8px; padding: 10px 13px; margin: 0 0 12px; background: #eef5ff; color: #35527e; border-left: 3px solid #5b8bd8; font-size: 12px; }
+#vnt2_app .vnt2-btn.danger { background: #fff1f0; color: var(--vnt2-danger); }
+#vnt2_app .vnt2-btn.danger:hover { color: var(--vnt2-danger); }
+#vnt2_app .vnt2-btn.small { padding: 5px 11px; font-size: 12px; }
+#vnt2_app .vnt2-hint { margin: 10px 0 0; color: var(--vnt2-muted); font-size: 12px; }
+#vnt2_app .vnt2-note { border-radius: 10px; padding: 10px 13px; margin: 0 0 13px; background: var(--vnt2-primary-soft); color: #35527e; border-left: 3px solid var(--vnt2-primary); font-size: 12px; }
 #vnt2_app .vnt2-note.warn { background: #fff8e8; color: #8a6420; border-left-color: #e5a93a; }
-#vnt2_app .vnt2-field { margin: 0 0 12px; }
-#vnt2_app .vnt2-field label { display: block; margin-bottom: 5px; color: #4c566b; font-weight: 600; }
-#vnt2_app .vnt2-field small { display: block; color: #8791a3; font-weight: 400; }
-#vnt2_app .vnt2-input { width: 100%; max-width: 420px; height: 32px; padding: 5px 10px; border: 1px solid #d4dbe8; border-radius: 6px; font: inherit; color: #2b3445; background: #fff; }
-#vnt2_app .vnt2-input:focus { outline: none; border-color: #5b8bd8; box-shadow: 0 0 0 2px rgba(91,139,216,.15); }
+#vnt2_app .vnt2-field { margin: 0 0 13px; }
+#vnt2_app .vnt2-field label { display: block; margin-bottom: 5px; color: #344054; font-weight: 800; }
+#vnt2_app .vnt2-field small { display: block; color: var(--vnt2-muted); font-weight: 400; }
+#vnt2_app .vnt2-input { width: 100%; max-width: 460px; height: 34px; padding: 6px 10px; border: 0; border-radius: 9px; font: inherit; color: #1f2937; background: var(--vnt2-bg); box-shadow: var(--vnt2-inset); }
+#vnt2_app .vnt2-input:focus { outline: 2px solid rgba(22, 119, 255, .35); }
 #vnt2_app .vnt2-code { font-family: 'Courier New', Consolas, monospace; font-size: 12px !important; line-height: 1.5 !important; }
-#vnt2_app textarea.vnt2-code { width: 100%; height: 320px; min-height: 180px; resize: vertical; padding: 10px 12px; border: 1px solid #d4dbe8; border-radius: 8px; background: #fbfcfe; color: #263041; }
-#vnt2_app textarea.vnt2-log { width: 100%; height: 260px; min-height: 120px; resize: vertical; padding: 10px 12px; border: 1px solid #e4e8f0; border-radius: 8px; background: #1e2430; color: #c9d6e8; }
-#vnt2_app .vnt2-switch-row { display: flex; align-items: center; gap: 12px; }
-#vnt2_app .vnt2-toggle-label { font-weight: 600; color: #374259; }
-#vnt2_app .vnt2-help h4 { margin: 18px 0 6px; color: #2c6ecb; font-size: 14px; }
+#vnt2_app textarea.vnt2-code { width: 100%; height: 320px; min-height: 180px; resize: vertical; padding: 11px 13px; border: 0; border-radius: 10px; background: var(--vnt2-card-soft); color: #1f2937; box-shadow: var(--vnt2-inset); }
+#vnt2_app textarea.vnt2-log { width: 100%; height: 260px; min-height: 120px; resize: vertical; padding: 12px 13px; border: 0; border-radius: 10px; background: #111827; color: #dbe7f3; box-shadow: inset 0 0 0 1px rgba(255,255,255,.04); }
+#vnt2_app .vnt2-switch-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+#vnt2_app .vnt2-toggle-label { font-weight: 800; color: #344054; }
+#vnt2_app .vnt2-help h4 { margin: 18px 0 6px; color: var(--vnt2-primary); font-size: 14px; }
 #vnt2_app .vnt2-help h4:first-child { margin-top: 0; }
-#vnt2_app .vnt2-help p, #vnt2_app .vnt2-help li { color: #5a6478; }
-#vnt2_app .vnt2-help code { background: #f2f5fa; border-radius: 4px; padding: 1px 5px; font-family: 'Courier New', monospace; }
+#vnt2_app .vnt2-help p, #vnt2_app .vnt2-help li { color: #475467; }
+#vnt2_app .vnt2-help code { background: rgba(120, 137, 160, .12); border-radius: 5px; padding: 1px 5px; font-family: 'Courier New', monospace; }
+@media (max-width: 767px) {
+	#vnt2_app { padding: 13px; }
+	#vnt2_app .vnt2-card { padding: 14px; min-width: 0; }
+	#vnt2_app .vnt2-hero h1 { font-size: 20px; }
+}
 </style>
 <script>
 var $j = jQuery.noConflict();
@@ -234,6 +263,16 @@ function done_validating(action){
 							<h2 class="box_head round_top">VNT2 WEB 管理</h2>
 							<div class="round_bottom">
 							<div id="vnt2_app">
+								<div class="vnt2-hero">
+									<div>
+										<div class="vnt2-eyebrow">VNT2 · WEB ONLY</div>
+										<h1>VNT2 状态</h1>
+										<p>只管理 VNT2 Web 服务；实例和配置在 VNT2 Web 内完成。</p>
+									</div>
+									<div class="vnt2-hero-status">
+										<span class="vnt2-badge <% nvram_match_x("", "vnt2_status", "running", "on"); %><% nvram_match_x("", "vnt2_status", "stopped", "off"); %>"><% nvram_match_x("", "vnt2_status", "running", "运行中"); %><% nvram_match_x("", "vnt2_status", "stopped", "已停止"); %></span>
+									</div>
+								</div>
 								<ul class="nav nav-tabs" style="margin-bottom: 10px;">
 									<li id="vntlink" style="display:none"><a href="Advanced_vnt.asp">VNT 客户端</a></li>
 									<li class="active"><a href="Advanced_vnt2.asp">VNT2 WEB</a></li>
@@ -249,7 +288,7 @@ function done_validating(action){
 								</div>
 
 								<div id="vnt2_panel_overview" class="vnt2-panel">
-									<div class="vnt2-note">VNT2 采用 WEB 独占模式：路由器通过 VNT2 Web 服务参与虚拟网络，本页管理 Web 服务、TOML 配置与 Cloudflare 上报，不再提供命令行客户端选项。</div>
+									<div class="vnt2-note">VNT2 采用 WEB 独占模式：路由器通过 VNT2 Web 服务参与虚拟网络。本页只管理 Web 服务、启动 TOML 与 Cloudflare 上报，不再提供命令行客户端选项。</div>
 									<div class="vnt2-grid">
 										<div class="vnt2-card">
 											<h3>服务控制 <span class="vnt2-sub">启动、重启与更新</span></h3>
@@ -280,7 +319,7 @@ function done_validating(action){
 										<div class="vnt2-card">
 											<h3>运行状态 <span class="vnt2-sub">Web 服务信息</span></h3>
 											<table class="vnt2-kv">
-												<tr><th>运行状态</th><td><span class="vnt2-badge info">vnt2_ctrl info 输出见下方</span></td></tr>
+												<tr><th>运行状态</th><td><span class="vnt2-badge <% nvram_match_x("", "vnt2_status", "running", "on"); %><% nvram_match_x("", "vnt2_status", "stopped", "off"); %>"><% nvram_match_x("", "vnt2_status", "running", "运行中"); %><% nvram_match_x("", "vnt2_status", "stopped", "已停止"); %></span></td></tr>
 												<tr><th>版本</th><td><% nvram_get_x("", "vnt2_ver"); %></td></tr>
 												<tr><th>Web URL</th><td><a href="javascript:open_vnt2_web()" id="vnt2_web_url_link">使用当前访问地址打开 19099</a></td></tr>
 												<tr><th>端口</th><td><% nvram_get_x("", "vnt2_web_port"); %>（默认 19099，需放行 19099 全部流量）</td></tr>
@@ -372,6 +411,8 @@ function done_validating(action){
 										<p>VNT2 Web 通过 19099 端口提供界面，需在防火墙中对该端口的 TCP/UDP 全部流量放行，否则外部无法访问 Web 管理页，Cloudflare 隧道也无法回连。</p>
 										<h4>Cloudflare 上报</h4>
 											<p>启用后，路由器把 Cloudflare 临时隧道 URL、设备名与路由器地址以 <code>Authorization: Bearer &lt;token&gt;</code> 鉴权上报到接收端 <code>POST /api/report</code>；接收端保存 URL 并提供 WebUI。可通过“立即上报”触发一次上报，或“停止上报”结束守护。</p>
+										<h4>文件上传</h4>
+											<p>需要替换 <code>vnt2_web</code> 或 <code>cloudflared</code> 二进制时，打开 <a href="Advanced_FileUpload.asp">高级设置 → 文件上传</a>；上传后会自动设置可执行权限，并可选择重启对应服务。</p>
 									</div>
 								</div>
 

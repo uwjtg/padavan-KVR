@@ -28,6 +28,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/reboot.h>
+#include <ctype.h>
 
 #include <image.h>
 
@@ -357,4 +358,332 @@ do_restore_st_post(const char *url, FILE *stream, int clen, char *boundary)
 	/* BZ2 not store file length in the header, check boundary marker */
 	snprintf(bndr, sizeof(bndr), "\r\n--%s", boundary);
 	do_upload_file(stream, clen, bndr, upload_file, "file_st", check_header_bz2, 10);
+}
+
+#define FILE_UPLOAD_MAX		(16 * 1024 * 1024)
+#define FILE_UPLOAD_BODY_MAX	(FILE_UPLOAD_MAX + 64 * 1024)
+
+static void
+file_upload_slurp(FILE *stream, int clen)
+{
+	while (clen-- > 0 && fgetc(stream) != EOF)
+		;
+}
+
+static int
+do_upload_raw_file(FILE *stream, int clen, const char *boundary, const char *fn, const char *obj_name)
+{
+	char line[512];
+	char bndr[160];
+	char buf[4096 + 256];
+	char obj[64];
+	FILE *fp = NULL;
+	size_t have = 0;
+	size_t bndr_len;
+	int found = 0;
+	int done = 0;
+
+	snprintf(obj, sizeof(obj), "name=\"%s\"", obj_name);
+	while (clen > 0) {
+		if (!fgets(line, sizeof(line), stream))
+			return -1;
+		clen -= strlen(line);
+		if (!strncasecmp(line, "Content-Disposition:", 20) && strstr(line, obj)) {
+			found = 1;
+			break;
+		}
+	}
+	if (!found) {
+		file_upload_slurp(stream, clen);
+		return -1;
+	}
+
+	while (clen > 0) {
+		if (!fgets(line, sizeof(line), stream))
+			return -1;
+		clen -= strlen(line);
+		if (!strcmp(line, "\n") || !strcmp(line, "\r\n"))
+			break;
+	}
+
+	unlink(fn);
+	fp = fopen(fn, "wb");
+	if (!fp) {
+		file_upload_slurp(stream, clen);
+		return -1;
+	}
+
+	snprintf(bndr, sizeof(bndr), "\r\n--%s", boundary);
+	bndr_len = strlen(bndr);
+
+	while (clen > 0) {
+		size_t n = fread(buf + have, 1, MIN(clen, (int)(sizeof(buf) - have)), stream);
+		char *p;
+
+		if (n == 0)
+			break;
+		clen -= n;
+		have += n;
+
+		p = memmem(buf, have, bndr, bndr_len);
+		if (p) {
+			fwrite(buf, 1, (size_t)(p - buf), fp);
+			done = 1;
+			break;
+		}
+
+		if (have > bndr_len - 1) {
+			size_t w = have - (bndr_len - 1);
+			fwrite(buf, 1, w, fp);
+			memmove(buf, buf + w, bndr_len - 1);
+			have = bndr_len - 1;
+		}
+	}
+
+	fclose(fp);
+	if (!done) {
+		unlink(fn);
+		file_upload_slurp(stream, clen);
+		return -1;
+	}
+
+	file_upload_slurp(stream, clen);
+	return 0;
+}
+
+static int
+file_upload_hex(int c)
+{
+	if (c >= '0' && c <= '9')
+		return c - '0';
+	if (c >= 'a' && c <= 'f')
+		return c - 'a' + 10;
+	if (c >= 'A' && c <= 'F')
+		return c - 'A' + 10;
+	return -1;
+}
+
+static void
+file_upload_url_decode(char *s)
+{
+	char *r = s;
+	char *w = s;
+
+	while (*r) {
+		if (*r == '+') {
+			*w++ = ' ';
+			r++;
+		} else if (*r == '%' && r[1] && r[2]
+			   && file_upload_hex((unsigned char)r[1]) >= 0
+			   && file_upload_hex((unsigned char)r[2]) >= 0) {
+			*w++ = (char)((file_upload_hex((unsigned char)r[1]) << 4)
+				      | file_upload_hex((unsigned char)r[2]));
+			r += 3;
+		} else {
+			*w++ = *r++;
+		}
+	}
+	*w = 0;
+}
+
+static int
+file_upload_query(const char *url, const char *key, char *out, int outlen)
+{
+	const char *q = strchr(url, '?');
+	size_t klen = strlen(key);
+
+	if (!q || outlen <= 0)
+		return -1;
+
+	q++;
+	while (*q) {
+		const char *end = strchr(q, '&');
+		size_t seglen = end ? (size_t)(end - q) : strlen(q);
+
+		if (seglen > klen && !strncmp(q, key, klen) && q[klen] == '=') {
+			int n = (int)(seglen - klen - 1);
+			if (n >= outlen)
+				return -2;
+			memcpy(out, q + klen + 1, n);
+			out[n] = 0;
+			file_upload_url_decode(out);
+			return 0;
+		}
+
+		if (!end)
+			break;
+		q = end + 1;
+	}
+	return -1;
+}
+
+static int
+file_upload_name_ok(const char *name)
+{
+	size_t i;
+	size_t len = strlen(name);
+
+	if (len == 0 || len > 96 || name[0] == '.')
+		return 0;
+	if (strstr(name, ".."))
+		return 0;
+
+	for (i = 0; i < len; i++) {
+		unsigned char c = (unsigned char)name[i];
+		if (!isalnum(c) && c != '.' && c != '_' && c != '-' && c != '+')
+			return 0;
+	}
+	return 1;
+}
+
+static const char *
+file_upload_dir(const char *target)
+{
+	if (!strcmp(target, "bin"))
+		return "/etc/storage/bin";
+	if (!strcmp(target, "vnt2"))
+		return "/etc/storage/bin/vnt2";
+	if (!strcmp(target, "cloudflared"))
+		return "/etc/storage/bin/cloudflared";
+	return NULL;
+}
+
+static void
+file_upload_result(int ok, const char *msg, const char *path, long size, const char *sha)
+{
+	char buf[1024];
+	FILE *fp;
+
+	snprintf(buf, sizeof(buf),
+		 "{\"ok\":%s,\"message\":\"%s\",\"path\":\"%s\",\"size\":%ld,\"sha256\":\"%s\"}\n",
+		 ok ? "true" : "false",
+		 msg ? msg : "",
+		 path ? path : "",
+		 size,
+		 sha ? sha : "");
+
+	fp = fopen("/tmp/fileupload.status", "w");
+	if (fp) {
+		fputs(buf, fp);
+		fclose(fp);
+	}
+}
+
+static void
+file_upload_sha256(const char *path, char *out, int outlen)
+{
+	char cmd[256];
+	char line[128];
+	FILE *pp;
+
+	out[0] = 0;
+	snprintf(cmd, sizeof(cmd), "sha256sum %s 2>/dev/null", path);
+	pp = popen(cmd, "r");
+	if (pp) {
+		if (fgets(line, sizeof(line), pp)) {
+			char *p = strchr(line, ' ');
+			if (p)
+				*p = 0;
+			snprintf(out, outlen, "%s", line);
+		}
+		pclose(pp);
+	}
+}
+
+void
+do_file_upload_post(const char *url, FILE *stream, int clen, char *boundary)
+{
+	char target[32], name[128], overwrite[8];
+	char dir[128], tmp[192], dest[224], sha[80];
+	const char *base;
+	int ow = 0;
+	int ret;
+	struct stat st;
+
+	target[0] = name[0] = overwrite[0] = sha[0] = 0;
+
+	if (!get_login_safe()) {
+		file_upload_slurp(stream, clen);
+		file_upload_result(0, "未登录", NULL, 0, NULL);
+		return;
+	}
+
+	if (file_upload_query(url, "target", target, sizeof(target)) != 0
+	    || file_upload_query(url, "name", name, sizeof(name)) != 0) {
+		file_upload_slurp(stream, clen);
+		file_upload_result(0, "缺少 target 或 name 参数", NULL, 0, NULL);
+		return;
+	}
+
+	base = file_upload_dir(target);
+	if (!base) {
+		file_upload_slurp(stream, clen);
+		file_upload_result(0, "目标目录不在白名单内", NULL, 0, NULL);
+		return;
+	}
+
+	if (!file_upload_name_ok(name)) {
+		file_upload_slurp(stream, clen);
+		file_upload_result(0, "文件名非法", NULL, 0, NULL);
+		return;
+	}
+
+	if (file_upload_query(url, "overwrite", overwrite, sizeof(overwrite)) == 0
+	    && !strcmp(overwrite, "1"))
+		ow = 1;
+
+	if (clen <= 0 || clen > FILE_UPLOAD_BODY_MAX) {
+		file_upload_slurp(stream, clen);
+		file_upload_result(0, "文件为空或超过 16MB", NULL, 0, NULL);
+		return;
+	}
+
+	snprintf(dir, sizeof(dir), "%s", base);
+	mkdir("/etc/storage/bin", 0755);
+	mkdir(dir, 0755);
+
+	snprintf(tmp, sizeof(tmp), "%s/.fileupload.tmp", dir);
+	snprintf(dest, sizeof(dest), "%s/%s", dir, name);
+
+	if (!ow && access(dest, F_OK) == 0) {
+		file_upload_slurp(stream, clen);
+		file_upload_result(0, "目标文件已存在，未勾选覆盖", NULL, 0, NULL);
+		return;
+	}
+
+	if (!boundary || !*boundary) {
+		file_upload_slurp(stream, clen);
+		file_upload_result(0, "multipart boundary 缺失", NULL, 0, NULL);
+		return;
+	}
+
+	unlink(tmp);
+	ret = do_upload_raw_file(stream, clen, boundary, tmp, "file");
+	if (ret != 0) {
+		file_upload_result(0, "上传失败或文件不完整", NULL, 0, NULL);
+		return;
+	}
+
+	if (stat(tmp, &st) != 0 || st.st_size <= 0 || st.st_size > FILE_UPLOAD_MAX) {
+		unlink(tmp);
+		file_upload_result(0, "文件大小校验失败", NULL, 0, NULL);
+		return;
+	}
+
+	if (chmod(tmp, 0755) != 0) {
+		unlink(tmp);
+		file_upload_result(0, "设置可执行权限失败", NULL, 0, NULL);
+		return;
+	}
+
+	if (rename(tmp, dest) != 0) {
+		unlink(tmp);
+		file_upload_result(0, "写入目标目录失败", NULL, 0, NULL);
+		return;
+	}
+
+	sync();
+	file_upload_sha256(dest, sha, sizeof(sha));
+	file_upload_result(1, "上传成功", dest, (long)st.st_size, sha);
+	httpd_log("File upload: %s (%ld bytes)", dest, (long)st.st_size);
 }

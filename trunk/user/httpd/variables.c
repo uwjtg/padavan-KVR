@@ -1049,6 +1049,7 @@
 #if defined(APP_VNT2CLI)
 	struct variable variables_VNT2CLI[] = {
 			{"vnt2_enable", "", NULL, FALSE},
+			{"vnt2_status", "stopped", NULL, FALSE},
 			{"vnt2_ver", "", NULL, FALSE},
 			{"scripts.vnt2.toml", "File", NULL, FALSE},
 			{"vnt2_web_port", "19099", NULL, FALSE},
