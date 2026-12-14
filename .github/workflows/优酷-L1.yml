@@ -413,9 +413,9 @@ jobs:
         echo "CONFIG_FIRMWARE_INCLUDE_NATPIERCE=n" >> .config #皎月连 约20k
         # VNTCLI/VNTS：VNT1 保持内置客户端，不内置服务端
         echo "CONFIG_FIRMWARE_INCLUDE_VNTCLI=y" >> .config #vnt客户端 约80k
-        echo "CONFIG_FIRMWARE_INCLUDE_VNTS=n" >> .config #vnt服务端脚本
+        echo "CONFIG_FIRMWARE_INCLUDE_VNTS=y" >> .config #vnt服务端脚本
         echo "CONFIG_FIRMWARE_INCLUDE_VNTCLI_BIN=y" >> .config
-        echo "CONFIG_FIRMWARE_INCLUDE_VNTS_BIN=n" >> .config
+        echo "CONFIG_FIRMWARE_INCLUDE_VNTS_BIN=y" >> .config
         # VNT2：只保留脚本/页面，运行完整版 WEB，不内置任何 CLI
         echo "CONFIG_FIRMWARE_INCLUDE_VNT2CLI=y" >> .config
         echo "CONFIG_FIRMWARE_INCLUDE_VNT2CLI_BIN=n" >> .config
@@ -444,7 +444,7 @@ jobs:
         echo "CONFIG_FIRMWARE_INCLUDE_ALDRIVER=n" >> .config #阿里云盘 约50k
         sed -i 's/EVM_RESTART_ALDRIVER/EVM_RESTART_VIRTUALHERE/g' ./user/httpd/common.h ./user/httpd/variables.c
         # VIRTUALHERE：保留原有设置；详细用途见插件说明
-        echo "CONFIG_FIRMWARE_INCLUDE_VIRTUALHERE=n" >> .config #virtualhere 约30k 后期需要自行下载可执行文件 在trunk/user/virtualhere
+        echo "CONFIG_FIRMWARE_INCLUDE_VIRTUALHERE=y" >> .config #virtualhere 约30k 后期需要自行下载可执行文件 在trunk/user/virtualhere
         
         # WYY：保留原有设置；详细用途见插件说明
         echo "CONFIG_FIRMWARE_INCLUDE_WYY=n" >> .config #网易云解锁 约80k 已删除 /trunk/user/httpd/common.h

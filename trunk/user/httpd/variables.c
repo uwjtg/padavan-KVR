@@ -1479,7 +1479,7 @@
 
 #if defined(APP_CLOUDFLARED)
 	struct variable variables_CLOUDFLARED[] = {
-			{"cloudflared_enable", "", NULL, EVM_RESTART_CLOUDFLARED},
+			{"cloudflared_enable", "1", NULL, EVM_RESTART_CLOUDFLARED},
 			{"cloudflared_cmd", "", NULL, EVM_RESTART_CLOUDFLARED},
 			{"cloudflared_bin", "", NULL, EVM_RESTART_CLOUDFLARED},
 			{"cloudflared_ver", "", NULL, FALSE},

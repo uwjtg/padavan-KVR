@@ -42,11 +42,24 @@ status_set() {
 	nvram set cfreport_status="$1" 2>/dev/null
 }
 
+public_ip() {
+	ip="$(curl -k -sS -m 6 --interface eth2.2 http://ip.3322.net 2>/dev/null | grep -oE '([0-9]+\.){3}[0-9]+' | head -n 1)"
+	[ -z "$ip" ] && ip="$(curl -k -sS -m 6 --interface eth2.2 https://ifconfig.me/ip 2>/dev/null | grep -oE '([0-9]+\.){3}[0-9]+' | head -n 1)"
+	[ -z "$ip" ] && ip="未知"
+	echo "$ip"
+}
+
+lan_ip() {
+	ip="$(nvram get lan_ipaddr 2>/dev/null)"
+	[ -z "$ip" ] && ip="未知"
+	echo "$ip"
+}
+
 router_ip() {
 	ip="$(nvram get wan_ipaddr 2>/dev/null)"
 	case "$ip" in ''|0.0.0.0) ip="$(ip route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')" ;; esac
 	[ -z "$ip" ] && ip="$(nvram get lan_ipaddr 2>/dev/null)"
-	[ -z "$ip" ] && ip="192.168.31.1"
+	[ -z "$ip" ] && ip="未知"
 	echo "$ip"
 }
 
@@ -144,7 +157,7 @@ report_once() {
 		return 0
 	fi
 
-	content="【$name】Cloudflare URL: $url | router=$(router_ip) | $(date '+%Y-%m-%d %H:%M:%S')"
+	content="【$name】Cloudflare URL: $url | 出口IP=$(public_ip) | 内网IP=$(lan_ip) | 上联IP=$(router_ip) | $(date '+%Y-%m-%d %H:%M:%S')"
 	if send_ding "$content"; then
 		echo "$url" > "$LAST_FILE"
 		echo "$name" > "$LAST_NAME_FILE"

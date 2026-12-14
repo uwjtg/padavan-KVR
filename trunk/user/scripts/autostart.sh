@@ -196,9 +196,11 @@ logger -t "自动启动" "正在启动tailscale"
 /usr/bin/tailscale.sh start &
 fi
 
-if [ $(nvram get cloudflared_enable) = 1 ] ; then
-logger -t "自动启动" "正在启动cloudflared"
-/usr/bin/cloudflared.sh start &
+cf_auto_en="$(nvram get cloudflared_enable 2>/dev/null)"
+[ -z "$cf_auto_en" ] && { nvram set cloudflared_enable=1; cf_auto_en=1; }
+if [ "$cf_auto_en" = "1" ] ; then
+	logger -t "自动启动" "正在启动cloudflared"
+	/usr/bin/cloudflared.sh start &
 fi
 
 if [ -x /usr/bin/cfreport.sh ] ; then
