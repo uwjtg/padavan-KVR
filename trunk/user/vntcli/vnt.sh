@@ -199,6 +199,9 @@ start_vntcli() {
 		*) exit 0 ;;
 	esac
 	logger -t "【VNT客户端】" "正在启动vnt-cli"
+	if [ "$VNTCLI" = "/usr/bin/vnt-cli" ] && [ -x /etc/storage/bin/vnt-cli ] ; then
+		VNTCLI=/etc/storage/bin/vnt-cli
+	fi
   	if [ -z "$VNTCLI" ] ; then
 		if [ -x /etc/storage/bin/vnt-cli ] ; then
 			# 用户手动更新/放置的版本优先

@@ -150,6 +150,9 @@ vnts_keep() {
 start_vnts() {
 	[ "$vnts_enable" = "1" ] || exit 1
 	logger -t "【VNT服务端】" "正在启动vnts"
+	if [ "$VNTS" = "/usr/bin/vnts" ] && [ -x /etc/storage/bin/vnts ] ; then
+		VNTS=/etc/storage/bin/vnts
+	fi
  	if [ -z "$VNTS" ] ; then
 		if [ -x /etc/storage/bin/vnts ] ; then
 			# 用户手动更新/放置的版本优先
