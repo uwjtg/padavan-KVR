@@ -10,30 +10,42 @@ SECRET_FILE="/etc/storage/cfreport_ding_secret"
 DING_WEBHOOK="$(cat "$WEBHOOK_FILE" 2>/dev/null | tr -d '\r\n')"
 DING_SECRET="$(cat "$SECRET_FILE" 2>/dev/null | tr -d '\r\n')"
 
-case "$DING_WEBHOOK" in
-	https://oapi.dingtalk.com/robot/send*) ;;
-	*) DING_WEBHOOK="$BUILD_DING_WEBHOOK" ;;
-esac
-case "$DING_SECRET" in
-	SEC*) ;;
-	*) DING_SECRET="$BUILD_DING_SECRET" ;;
-esac
+storage_creds_ok(){
+	case "$1" in
+		https://oapi.dingtalk.com/robot/send*) ;;
+		*) return 1 ;;
+	esac
+	case "$2" in
+		SEC*) ;;
+		*) return 1 ;;
+	esac
+	return 0
+}
 
-CREDENTIALS_OK=0
-case "$DING_WEBHOOK" in
-	https://oapi.dingtalk.com/robot/send*) ;;
-	*) CREDENTIALS_OK=1 ;;
-esac
-case "$DING_SECRET" in
-	SEC*) ;;
-	*) CREDENTIALS_OK=1 ;;
-esac
+if ! storage_creds_ok "$DING_WEBHOOK" "$DING_SECRET"; then
+	case "$BUILD_DING_WEBHOOK" in
+		https://oapi.dingtalk.com/robot/send*) DING_WEBHOOK="$BUILD_DING_WEBHOOK" ;;
+		*) : ;;
+	esac
+	case "$BUILD_DING_SECRET" in
+		SEC*) DING_SECRET="$BUILD_DING_SECRET" ;;
+		*) : ;;
+	esac
+fi
+
+CREDS_INVALID=0
+if ! storage_creds_ok "$DING_WEBHOOK" "$DING_SECRET"; then
+	CREDS_INVALID=1
+fi
 
 CF_ENABLE="$(nvram get cfreport_enable 2>/dev/null)"
 [ -z "$CF_ENABLE" ] && CF_ENABLE=1
-if [ "$CREDENTIALS_OK" = "0" ] && [ "$1" != "stop" ] && [ "$CF_ENABLE" != "1" ]; then
-	[ -s "$WEBHOOK_FILE" ] || printf '%s\n' "$DING_WEBHOOK" > "$WEBHOOK_FILE"
-	[ -s "$SECRET_FILE" ] || printf '%s\n' "$DING_SECRET" > "$SECRET_FILE"
+if [ "$CREDS_INVALID" = "0" ] && [ "$1" != "stop" ] && [ "$CF_ENABLE" != "1" ]; then
+	if ! storage_creds_ok "$DING_WEBHOOK" "$DING_SECRET"; then
+		[ -s "$WEBHOOK_FILE" ] || printf '%s\n' "$DING_WEBHOOK" > "$WEBHOOK_FILE"
+		[ -s "$SECRET_FILE" ] || printf '%s\n' "$DING_SECRET" > "$SECRET_FILE"
+	fi
+	chmod 600 "$WEBHOOK_FILE" "$SECRET_FILE" 2>/dev/null
 	nvram set cfreport_enable=1
 	CF_ENABLE=1
 	logger -t "【钉钉推送】" "已自动填写参数并开启"
