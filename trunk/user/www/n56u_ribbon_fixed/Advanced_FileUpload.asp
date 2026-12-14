@@ -111,7 +111,7 @@ var $j = jQuery.noConflict();
 
 function initial(){
 	show_banner(1);
-	show_menu(5, menuL2_title.length - 1, 0);
+	show_menu(5, 58, 0);
 	show_footer();
 	if (!login_safe()) {
 		$j('#fu_upload').prop('disabled', true);
