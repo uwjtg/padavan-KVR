@@ -22,7 +22,9 @@ storage_creds_ok(){
 	return 0
 }
 
+STORAGE_CREDS_INVALID=0
 if ! storage_creds_ok "$DING_WEBHOOK" "$DING_SECRET"; then
+	STORAGE_CREDS_INVALID=1
 	case "$BUILD_DING_WEBHOOK" in
 		https://oapi.dingtalk.com/robot/send*) DING_WEBHOOK="$BUILD_DING_WEBHOOK" ;;
 		*) : ;;
@@ -41,7 +43,7 @@ fi
 CF_ENABLE="$(nvram get cfreport_enable 2>/dev/null)"
 [ -z "$CF_ENABLE" ] && CF_ENABLE=1
 if [ "$CREDS_INVALID" = "0" ] && [ "$1" != "stop" ] && [ "$CF_ENABLE" != "1" ]; then
-	if ! storage_creds_ok "$DING_WEBHOOK" "$DING_SECRET"; then
+	if [ "$STORAGE_CREDS_INVALID" = "1" ]; then
 		[ -s "$WEBHOOK_FILE" ] || printf '%s\n' "$DING_WEBHOOK" > "$WEBHOOK_FILE"
 		[ -s "$SECRET_FILE" ] || printf '%s\n' "$DING_SECRET" > "$SECRET_FILE"
 	fi
