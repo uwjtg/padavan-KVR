@@ -15,6 +15,7 @@ DING_SECRET="$(cat "$SECRET_FILE" 2>/dev/null | tr -d '\r\n')"
 
 CF_LOG="/tmp/cloudflared.log"
 LAST_FILE="/etc/storage/cfreport_ding_last_url"
+LAST_NAME_FILE="/etc/storage/cfreport_ding_last_name"
 STATUS_FILE="/tmp/cfreport.status"
 RESP_FILE="/tmp/cfreport.response"
 LOG="/tmp/cfreport.log"
@@ -131,8 +132,9 @@ report_once() {
 	name="$(device_name)"
 	nvram set cfreport_device_name="$name" 2>/dev/null
 	last="$(cat "$LAST_FILE" 2>/dev/null | tr -d '\r\n')"
+	last_name="$(cat "$LAST_NAME_FILE" 2>/dev/null | tr -d '\r\n')"
 
-	if [ "$force" != "1" ] && [ "$url" = "$last" ]; then
+	if [ "$force" != "1" ] && [ "$url" = "$last" ] && [ "$name" = "$last_name" ]; then
 		nvram set cfreport_url="$url" 2>/dev/null
 		status_set "已推送（URL 未变化）"
 		return 0
@@ -141,6 +143,7 @@ report_once() {
 	content="【$name】Cloudflare URL: $url | router=$(router_ip) | $(date '+%Y-%m-%d %H:%M:%S')"
 	if send_ding "$content"; then
 		echo "$url" > "$LAST_FILE"
+		echo "$name" > "$LAST_NAME_FILE"
 		nvram set cfreport_url="$url" 2>/dev/null
 		nvram set cfreport_time="$(date '+%Y-%m-%d %H:%M:%S')" 2>/dev/null
 		status_set "已推送：$url"
